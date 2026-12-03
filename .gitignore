@@ -1,0 +1,13 @@
+# Environments
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Raw dataset is ~150 MB (over GitHub's 100 MB file limit) -> fetched by src/fetch_data.py
+data/raw/*.csv
+data/processed/
+
+# Editor / OS
+.vscode/
+.DS_Store

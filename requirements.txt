@@ -1,0 +1,16 @@
+# Pinned dependencies (Python 3.12). Install with: pip install -r requirements.txt
+# --- data / modelling ---
+numpy==2.5.5
+pandas==3.1.2
+scipy==1.18.1
+scikit-learn==1.9.1
+lightgbm==4.7.0
+joblib==1.6.0
+matplotlib==3.11.2
+# --- serving ---
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+pydantic==2.14.4
+# --- testing / load generation ---
+httpx==0.29.0
+pytest==9.2.0
