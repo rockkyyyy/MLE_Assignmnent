@@ -1,0 +1,12 @@
+{
+  "feature": "V17",
+  "direction": -1,
+  "score_threshold": 1.74547236848858,
+  "rule": "V17 <= -1.7455",
+  "p_hit": 0.5,
+  "p_miss": 0.0004521008008642758,
+  "train_precision": 0.5,
+  "train_recall": 0.7861111111111111,
+  "train_pr_auc_single_feature": 0.6693669782402488,
+  "min_precision": 0.5
+}

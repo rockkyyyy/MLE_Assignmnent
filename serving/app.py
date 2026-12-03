@@ -19,11 +19,11 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from serving.metrics import ServiceMetrics
 from serving.predictor import ArtifactError, FraudScorer
 from serving.schemas import (
     ErrorDetail,
@@ -59,6 +59,7 @@ def create_app(artifacts_dir: Path | str | None = None) -> FastAPI:
     async def lifespan(app: FastAPI):
         _setup_logging()
         app.state.started = time.monotonic()
+        app.state.metrics = ServiceMetrics()
         try:
             app.state.scorer = FraudScorer(artifacts_dir, n_jobs=1)
             log.info("model loaded: version=%s threshold=%.4f", app.state.scorer.model_version, app.state.scorer.threshold)
@@ -84,6 +85,10 @@ def create_app(artifacts_dir: Path | str | None = None) -> FastAPI:
         latency_ms = (time.perf_counter() - t0) * 1000
         response.headers["X-Request-ID"] = request.state.request_id
         response.headers["X-Process-Time-ms"] = f"{latency_ms:.2f}"
+        if request.url.path == "/predict":  # health probes and /metrics scrapes must not skew the signals
+            request.app.state.metrics.record(response.status_code, latency_ms,
+                                             degraded=getattr(request.state, "degraded", False),
+                                             imputed=getattr(request.state, "imputed", False))
         log.info("request_id=%s method=%s path=%s status=%d latency_ms=%.2f", request.state.request_id, request.method,
                  request.url.path, response.status_code, latency_ms)
         return response
@@ -107,9 +112,15 @@ def create_app(artifacts_dir: Path | str | None = None) -> FastAPI:
             model_loaded=scorer is not None,
             model_version=scorer.model_version if scorer else None,
             decision_threshold=scorer.threshold if scorer else None,
+            fallback=("rule" if scorer.fallback.rule else "prior") if scorer else None,
             uptime_seconds=round(time.monotonic() - request.app.state.started, 1),
         )
         return body if scorer else JSONResponse(status_code=503, content=body.model_dump())
+
+    @app.get("/metrics")
+    def metrics(request: Request):
+        """JSON service metrics: latency percentiles, 4xx/5xx, fallback and imputation rates."""
+        return request.app.state.metrics.snapshot()
 
     @app.post("/predict", response_model=PredictionResponse,
               responses={422: {"model": ErrorResponse}, 503: {"model": ErrorResponse}})
@@ -119,16 +130,21 @@ def create_app(artifacts_dir: Path | str | None = None) -> FastAPI:
             return _error(503, "model_unavailable", request)
         fields = tx.model_dump(exclude={"transaction_id"})
         imputed = [c for c in V_COLS if fields[c] is None]
-        row = {k: (np.nan if v is None else v) for k, v in fields.items()}
-        proba = float(scorer.predict_proba(pd.DataFrame([row], columns=RAW_FEATURES))[0])
-        return PredictionResponse(
-            transaction_id=tx.transaction_id,
-            fraud_probability=proba,
-            is_fraud=proba >= scorer.threshold,
-            decision_threshold=scorer.threshold,
-            model_version=scorer.model_version,
-            imputed_features=imputed,
-        )
+        request.state.imputed = bool(imputed)
+        # Straight to a NumPy row (NaN = missing): building a DataFrame per request costs more than the model.
+        X = np.array([[np.nan if fields[c] is None else fields[c] for c in RAW_FEATURES]], dtype=np.float64)
+        common = dict(transaction_id=tx.transaction_id, imputed_features=imputed)
+        try:
+            proba = float(scorer.predict_array(X)[0])
+            return PredictionResponse(fraud_probability=proba, is_fraud=proba >= scorer.threshold,
+                                      decision_threshold=scorer.threshold, model_version=scorer.model_version, **common)
+        except Exception as exc:  # model/preprocessing failed at run time -> degrade, don't drop the request
+            log.exception("request_id=%s model scoring failed; answering from the fallback", request.state.request_id)
+            proba, flagged, mode = scorer.fallback.score(fields)
+            request.state.degraded = True
+            return PredictionResponse(fraud_probability=proba, is_fraud=flagged, decision_threshold=None,
+                                      model_version="fallback", scoring_mode=mode, degraded=True,
+                                      fallback_reason=type(exc).__name__, **common)
 
     return app
 

@@ -1,0 +1,139 @@
+{
+  "label": "before",
+  "measured_at_utc": "2026-12-03T13:06:25+00:00",
+  "environment": {
+    "python": "3.12.10",
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu": "Intel64 Family 6 Model 181 Stepping 0, GenuineIntel",
+    "logical_cpus": 14,
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.9.1",
+    "lightgbm": "4.7.0"
+  },
+  "components": {
+    "single_row_served_path": {
+      "n": 300,
+      "mean_ms": 42.624,
+      "p50_ms": 40.553,
+      "p95_ms": 77.344,
+      "p99_ms": 147.267,
+      "max_ms": 193.535
+    },
+    "single_row_sklearn_reference": {
+      "n": 300,
+      "mean_ms": 44.342,
+      "p50_ms": 40.813,
+      "p95_ms": 66.46,
+      "p99_ms": 95.584,
+      "max_ms": 188.726
+    },
+    "10k_rows_served_path_seconds": 1.9121,
+    "10k_rows_sklearn_reference_seconds": 1.8579
+  },
+  "api": {
+    "sequential": {
+      "client": {
+        "n": 1500,
+        "mean_ms": 52.069,
+        "p50_ms": 50.014,
+        "p95_ms": 71.06,
+        "p99_ms": 92.901,
+        "max_ms": 210.993
+      },
+      "server": {
+        "n": 1500,
+        "mean_ms": 47.421,
+        "p50_ms": 45.28,
+        "p95_ms": 66.097,
+        "p99_ms": 87.64,
+        "max_ms": 205.79
+      },
+      "errors": 0
+    },
+    "concurrent": {
+      "1": {
+        "client": {
+          "n": 1200,
+          "mean_ms": 53.164,
+          "p50_ms": 49.313,
+          "p95_ms": 80.955,
+          "p99_ms": 114.277,
+          "max_ms": 163.81
+        },
+        "server": {
+          "n": 1200,
+          "mean_ms": 48.515,
+          "p50_ms": 44.65,
+          "p95_ms": 74.189,
+          "p99_ms": 110.313,
+          "max_ms": 159.42
+        },
+        "errors": 0,
+        "requests_per_sec": 18.5
+      },
+      "4": {
+        "client": {
+          "n": 1200,
+          "mean_ms": 196.369,
+          "p50_ms": 184.018,
+          "p95_ms": 293.198,
+          "p99_ms": 482.633,
+          "max_ms": 753.85
+        },
+        "server": {
+          "n": 1200,
+          "mean_ms": 166.983,
+          "p50_ms": 163.075,
+          "p95_ms": 258.897,
+          "p99_ms": 387.688,
+          "max_ms": 733.42
+        },
+        "errors": 0,
+        "requests_per_sec": 19.6
+      },
+      "16": {
+        "client": {
+          "n": 1200,
+          "mean_ms": 754.51,
+          "p50_ms": 753.227,
+          "p95_ms": 963.918,
+          "p99_ms": 1181.983,
+          "max_ms": 1253.221
+        },
+        "server": {
+          "n": 1200,
+          "mean_ms": 643.498,
+          "p50_ms": 667.89,
+          "p95_ms": 897.531,
+          "p99_ms": 1063.649,
+          "max_ms": 1225.19
+        },
+        "errors": 0,
+        "requests_per_sec": 18.7
+      }
+    }
+  },
+  "batch": {
+    "1000": {
+      "end_to_end_rows_per_sec": 2611,
+      "scoring_only_rows_per_sec": 15528,
+      "end_to_end_seconds_median": 0.383
+    },
+    "10000": {
+      "end_to_end_rows_per_sec": 15223,
+      "scoring_only_rows_per_sec": 37821,
+      "end_to_end_seconds_median": 0.657
+    },
+    "56962": {
+      "end_to_end_rows_per_sec": 24201,
+      "scoring_only_rows_per_sec": 45380,
+      "end_to_end_seconds_median": 2.354
+    },
+    "200000": {
+      "end_to_end_rows_per_sec": 24587,
+      "scoring_only_rows_per_sec": 46313,
+      "end_to_end_seconds_median": 8.134
+    }
+  }
+}

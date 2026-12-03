@@ -166,15 +166,76 @@ def test_request_id_generated_and_safe_client_id_echoed(client, good):
 
 
 # ----------------------------------------------------------------------------- failure behaviour
-def test_unexpected_scoring_error_returns_clean_500(client, good, monkeypatch):
-    def boom(_):
-        raise RuntimeError("internal detail: secret path C:/x")
+def boom(*_a, **_k):
+    raise RuntimeError("internal detail: secret path C:/x")
 
-    monkeypatch.setattr(client.app.state.scorer, "predict_proba", boom)
+
+def test_model_failure_degrades_to_the_fallback_rule_and_then_recovers(client, good, monkeypatch):
+    monkeypatch.setattr(client.app.state.scorer, "predict_array", boom)
+    r = client.post("/predict", json={**good, "transaction_id": "t1"})
+    assert r.status_code == 200
+    b = r.json()
+    assert b["degraded"] is True and b["scoring_mode"] == "fallback_rule" and b["model_version"] == "fallback"
+    assert b["decision_threshold"] is None and b["fallback_reason"] == "RuntimeError" and b["transaction_id"] == "t1"
+    assert 0 <= b["fraud_probability"] <= 1
+    assert "secret" not in r.text  # only the exception CLASS is exposed, never its message
+    monkeypatch.undo()  # the model comes back -> the very next request is served normally
+    ok = client.post("/predict", json=good).json()
+    assert ok["degraded"] is False and ok["scoring_mode"] == "model" and ok["fallback_reason"] is None
+
+
+def test_fallback_rule_fires_on_a_suspicious_value_and_stays_quiet_otherwise(client, good, monkeypatch):
+    rule = client.app.state.scorer.fallback.rule
+    monkeypatch.setattr(client.app.state.scorer, "predict_array", boom)
+    hot = client.post("/predict", json={**good, rule["feature"]: rule["direction"] * (rule["score_threshold"] + 5)}).json()
+    assert hot["is_fraud"] is True and hot["fraud_probability"] == pytest.approx(rule["p_hit"])
+    cold = client.post("/predict", json={**good, rule["feature"]: rule["direction"] * (rule["score_threshold"] - 5)}).json()
+    assert cold["is_fraud"] is False and cold["fraud_probability"] == pytest.approx(rule["p_miss"])
+
+
+def test_fallback_uses_the_prior_when_the_rule_is_unavailable_or_its_feature_missing(client, good, monkeypatch):
+    scorer = client.app.state.scorer
+    monkeypatch.setattr(scorer, "predict_array", boom)
+    missing_feature = {k: v for k, v in good.items() if k != scorer.fallback.rule["feature"]}
+    if scorer.fallback.rule["feature"] != "Amount":  # Amount is mandatory; the V-features may be absent
+        b = client.post("/predict", json=missing_feature).json()
+        assert b["scoring_mode"] == "fallback_prior" and b["is_fraud"] is False
+        assert b["fraud_probability"] == pytest.approx(scorer.train_fraud_rate)
+    monkeypatch.setattr(scorer.fallback, "rule", None)
+    b = client.post("/predict", json=good).json()
+    assert b["scoring_mode"] == "fallback_prior" and b["degraded"] is True and b["is_fraud"] is False
+
+
+def test_if_the_fallback_also_fails_the_client_gets_a_clean_500(client, good, monkeypatch):
+    monkeypatch.setattr(client.app.state.scorer, "predict_array", boom)
+    monkeypatch.setattr(client.app.state.scorer.fallback, "score", boom)
     r = client.post("/predict", json=good)
     assert r.status_code == 500 and r.json()["error"] == "internal_error"
     assert "secret" not in r.text and "Traceback" not in r.text
     assert client.get("/health").status_code == 200  # service stays up after the failure
+
+
+def test_health_advertises_the_available_fallback(client):
+    assert client.get("/health").json()["fallback"] == "rule"
+
+
+def test_metrics_endpoint_reflects_traffic_and_ignores_probes(real_sample, monkeypatch):
+    good = payload(real_sample.iloc[30])
+    with TestClient(create_app()) as c:
+        for _ in range(5):
+            assert c.post("/predict", json=good).status_code == 200
+        assert c.post("/predict", json={**good, "Amount": -1}).status_code == 422
+        assert c.post("/predict", json={**good, "V3": None}).status_code == 200  # imputed
+        monkeypatch.setattr(c.app.state.scorer, "predict_array", boom)
+        assert c.post("/predict", json=good).json()["degraded"] is True  # served by the fallback
+        c.get("/health")
+        c.get("/metrics")  # probes and scrapes must not count as traffic
+        m = c.get("/metrics").json()
+    assert m["predict_requests_total"] == 8
+    assert m["responses"] == {"2xx": 7, "4xx": 1, "5xx": 0}
+    assert m["rates"]["imputed_features"] == pytest.approx(1 / 8)
+    assert m["rates"]["degraded_fallback"] == pytest.approx(1 / 8)
+    assert m["latency_ms_recent"]["window"] == 8 and m["latency_ms_recent"]["p99"] > 0
 
 
 def test_missing_artifacts_start_in_unavailable_mode(tmp_path, good):

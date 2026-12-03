@@ -32,6 +32,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import ParameterSampler
 
 from src import evaluate as ev
+from src.fallback import FALLBACK_FILE, evaluate_fallback, fit_fallback
 from src.data_pipeline import (
     ARTIFACTS_DIR,
     MODEL_FEATURES,
@@ -209,6 +210,8 @@ def main() -> None:
                      "lightgbm": lgb.__version__, "numpy": np.__version__, "pandas": pd.__version__},
     }
     (ARTIFACTS_DIR / "threshold.json").write_text(json.dumps(meta, indent=2, default=_jsonable))
+    fb_rule = fit_fallback(Xtr_raw, ytr)  # degraded-mode backup rule: fitted on TRAIN only (src/fallback.py)
+    (ARTIFACTS_DIR / FALLBACK_FILE).write_text(json.dumps(fb_rule, indent=2))
     trials.to_csv(REPORTS_DIR / "hparam_search.csv", index=False)
     metrics = {
         "config": {"seed": SEED, "min_precision": MIN_PRECISION, "n_boot": N_BOOT,
@@ -218,6 +221,7 @@ def main() -> None:
         "models": results,
         "lightgbm_minus_logreg_pr_auc_paired_bootstrap": paired,
         "class_weight_ablation_lightgbm": ablation.to_dict(orient="records"),
+        "fallback_rule": {"rule": fb_rule, "validation": evaluate_fallback(fb_rule, Xva_raw, yva)},
     }
     (REPORTS_DIR / "metrics.json").write_text(json.dumps(metrics, indent=2, default=_jsonable))
 

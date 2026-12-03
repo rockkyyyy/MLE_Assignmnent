@@ -51,12 +51,13 @@ TransactionRequest = create_model(
 class PredictionResponse(BaseModel):
     transaction_id: str | None
     fraud_probability: float = Field(..., ge=0, le=1)
-    is_fraud: bool = Field(..., description="True when fraud_probability >= decision_threshold.")
-    decision_threshold: float
-    model_version: str
+    is_fraud: bool = Field(..., description="Model mode: fraud_probability >= decision_threshold. Fallback: the rule fired.")
+    decision_threshold: float | None = Field(None, description="Model decision threshold; null in fallback modes.")
+    model_version: str = Field(..., description="Model id, or 'fallback' when the model could not score.")
     imputed_features: list[str] = Field(default_factory=list, description="Features that were null/absent and imputed.")
-    scoring_mode: str = Field("model", description="'model' normally; reserved for degraded-mode fallbacks.")
-    degraded: bool = False
+    scoring_mode: str = Field("model", description="'model' | 'fallback_rule' | 'fallback_prior'")
+    degraded: bool = Field(False, description="True when the answer came from a fallback, not the model.")
+    fallback_reason: str | None = Field(None, description="Exception class that triggered the fallback (never its message).")
 
 
 class HealthResponse(BaseModel):
@@ -64,6 +65,7 @@ class HealthResponse(BaseModel):
     model_loaded: bool
     model_version: str | None = None
     decision_threshold: float | None = None
+    fallback: str | None = Field(None, description="Backup available if scoring fails: 'rule' or 'prior'.")
     uptime_seconds: float
 
 

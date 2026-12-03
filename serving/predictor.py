@@ -16,8 +16,22 @@ import pandas as pd
 
 from serving.schemas import AMOUNT_MAX, MAX_MISSING_V, TIME_MAX, V_ABS_MAX
 from src.data_pipeline import ARTIFACTS_DIR, MODEL_FEATURES, RAW_FEATURES, V_COLS
+from src.fallback import FallbackScorer
+from src.fast_inference import FastPreprocessor
 
 log = logging.getLogger(__name__)
+
+
+def _probe_matrix() -> np.ndarray:
+    """Deterministic rows (random + NaN / inf / negative / huge values) for the start-up self-check."""
+    rng = np.random.default_rng(0)
+    X = rng.normal(0, 4, size=(64, len(RAW_FEATURES)))
+    X[:, 0] = rng.uniform(0, 5e5, 64)
+    X[:, -1] = rng.lognormal(3, 2.5, 64)
+    X[0, 5], X[1, -1], X[2, 0] = np.nan, np.nan, np.nan
+    X[3, -1], X[4, -1], X[5, 0], X[6, 2], X[7, -1] = -25.0, np.inf, np.inf, -np.inf, 1e12
+    X[8, 1:-1] = np.nan
+    return X
 
 
 class ArtifactError(RuntimeError):
@@ -48,13 +62,39 @@ class FraudScorer:
 
         # One thread per request is fastest for single rows (no thread start-up cost); batch uses all cores.
         self.model.set_params(n_jobs=n_jobs)
+        self._predict_kwargs = {"num_threads": n_jobs} if n_jobs else {}
         self.threshold = float(self.meta["threshold"])
         self.train_fraud_rate = float(self.meta["train_fraud_rate"])
         digest = hashlib.sha256((d / "model.joblib").read_bytes()).hexdigest()[:8]
         self.model_version = f"lightgbm-{digest}"
+        self._fast = self._build_fast_path()
+        self.fallback = FallbackScorer.load(d, self.train_fraud_rate)  # backup if the model fails at run time
+
+    def _build_fast_path(self) -> FastPreprocessor | None:
+        """NumPy preprocessing, enabled only if it reproduces the sklearn pipeline on the probe rows."""
+        try:
+            fast = FastPreprocessor.from_pipeline(self.preprocessor)
+            probe = _probe_matrix()
+            reference = self.preprocessor.transform(pd.DataFrame(probe, columns=RAW_FEATURES)).to_numpy()
+            if not np.allclose(fast.transform(probe), reference, rtol=0, atol=1e-12):
+                raise ValueError("fast path disagrees with the sklearn pipeline on the probe rows")
+            return fast
+        except Exception as exc:
+            log.error("fast preprocessing DISABLED (%s); serving the slower sklearn path", exc)
+            return None
+
+    def predict_array(self, X: np.ndarray) -> np.ndarray:
+        """Fraud probabilities for an (n, 30) float array in RAW_FEATURES order (NaN = missing). Hot path."""
+        if self._fast is None:
+            return self.predict_proba_reference(pd.DataFrame(X, columns=RAW_FEATURES))
+        return self.model.booster_.predict(self._fast.transform(X), **self._predict_kwargs)
 
     def predict_proba(self, X_raw: pd.DataFrame) -> np.ndarray:
         """Fraud probability for each row of a frame holding the RAW_FEATURES columns."""
+        return self.predict_array(X_raw[RAW_FEATURES].to_numpy(dtype="float64"))
+
+    def predict_proba_reference(self, X_raw: pd.DataFrame) -> np.ndarray:
+        """The original sklearn path: slower, but the source of truth the fast path is tested against."""
         return self.model.predict_proba(self.preprocessor.transform(X_raw[RAW_FEATURES]))[:, 1]
 
     def score(self, X_raw: pd.DataFrame) -> pd.DataFrame:
