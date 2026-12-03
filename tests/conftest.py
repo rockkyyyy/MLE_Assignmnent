@@ -1,9 +1,19 @@
-"""Shared fixtures: a small synthetic dataset with the same schema as creditcard.csv."""
+"""Shared fixtures: a small synthetic dataset with the same schema as creditcard.csv, plus a
+sample of REAL held-out rows for the serving tests."""
 import numpy as np
 import pandas as pd
 import pytest
 
-from src.data_pipeline import V_COLS
+from src.data_pipeline import ARTIFACTS_DIR, RAW_CSV, V_COLS, load_raw, temporal_split
+
+
+@pytest.fixture(scope="session")
+def real_sample() -> pd.DataFrame:
+    """100 real test-split transactions: 25 frauds + 75 legit (columns: Time, V1..V28, Amount, Class)."""
+    if not (RAW_CSV.exists() and (ARTIFACTS_DIR / "model.joblib").exists()):
+        pytest.skip("needs the dataset and trained artifacts (run src/fetch_data.py and `python -m src.train`)")
+    test = temporal_split(load_raw()).test
+    return pd.concat([test[test["Class"] == 1].head(25), test[test["Class"] == 0].sample(75, random_state=0)])
 
 
 @pytest.fixture()

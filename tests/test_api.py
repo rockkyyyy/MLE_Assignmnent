@@ -1,0 +1,206 @@
+"""Phase 3 tests for the online path: schema validation, inference integrity, failure behaviour."""
+import json
+import shutil
+
+import numpy as np
+import pandas as pd
+import pytest
+from fastapi.testclient import TestClient
+
+from serving.app import create_app
+from serving.predictor import FraudScorer, validate_frame
+from serving.schemas import AMOUNT_MAX, MAX_MISSING_V
+from src.data_pipeline import ARTIFACTS_DIR, RAW_FEATURES, V_COLS
+
+
+@pytest.fixture(scope="module")
+def client(request):
+    request.getfixturevalue("real_sample")  # triggers the skip when artifacts/dataset are absent
+    with TestClient(create_app()) as c:
+        yield c
+
+
+def payload(row, **overrides) -> dict:
+    d = {c: float(row[c]) for c in RAW_FEATURES}
+    d.update(overrides)
+    return d
+
+
+@pytest.fixture()
+def good(real_sample) -> dict:
+    return payload(real_sample.iloc[30])  # a legit row
+
+
+# ----------------------------------------------------------------------------- /health
+def test_health_reports_model_loaded(client):
+    r = client.get("/health")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "ok" and body["model_loaded"] is True
+    assert body["model_version"].startswith("lightgbm-") and 0 < body["decision_threshold"] < 1
+
+
+# ----------------------------------------------------------------------------- /predict: happy path
+def test_predict_returns_consistent_decision(client, good):
+    r = client.post("/predict", json={**good, "transaction_id": "tx-123"})
+    assert r.status_code == 200
+    b = r.json()
+    assert b["transaction_id"] == "tx-123"
+    assert 0.0 <= b["fraud_probability"] <= 1.0
+    assert b["is_fraud"] == (b["fraud_probability"] >= b["decision_threshold"])
+    assert b["imputed_features"] == [] and b["degraded"] is False and b["scoring_mode"] == "model"
+
+
+def test_api_matches_direct_scoring_exactly(client, real_sample):
+    """No training/serving skew: HTTP path and the shared scorer give identical probabilities."""
+    scorer = FraudScorer(ARTIFACTS_DIR)
+    rows = real_sample.iloc[::5]  # 20 rows, mixed fraud/legit
+    via_api = [client.post("/predict", json=payload(r)).json()["fraud_probability"] for _, r in rows.iterrows()]
+    direct = scorer.predict_proba(rows[RAW_FEATURES])
+    np.testing.assert_allclose(via_api, direct, rtol=0, atol=1e-12)
+
+
+def test_model_separates_fraud_from_legit_on_real_rows(real_sample):
+    """Inference-integrity sanity check on held-out data (not a performance claim)."""
+    p = FraudScorer(ARTIFACTS_DIR).predict_proba(real_sample[RAW_FEATURES])
+    is_fraud = real_sample["Class"].to_numpy() == 1
+    assert np.median(p[is_fraud]) > 0.5 > 0.05 > np.median(p[~is_fraud])
+
+
+def test_extreme_but_in_range_values_are_scored(client, good):
+    r = client.post("/predict", json={**good, "Amount": 999_999.0, "V1": 900.0, "V2": -900.0})
+    assert r.status_code == 200
+    assert 0.0 <= r.json()["fraud_probability"] <= 1.0
+
+
+# ----------------------------------------------------------------------------- missing values
+def test_null_and_absent_v_features_are_imputed_and_reported(client, good):
+    body = {k: v for k, v in good.items() if k != "V5"}  # absent
+    body["V3"] = None  # explicit null
+    r = client.post("/predict", json=body)
+    assert r.status_code == 200
+    assert r.json()["imputed_features"] == ["V3", "V5"]
+
+
+def test_too_many_missing_v_features_rejected(client, good):
+    ok = {**good, **{f"V{i}": None for i in range(1, MAX_MISSING_V + 1)}}
+    assert client.post("/predict", json=ok).status_code == 200  # exactly at the limit
+    too_many = {**good, **{f"V{i}": None for i in range(1, MAX_MISSING_V + 2)}}
+    assert client.post("/predict", json=too_many).status_code == 422
+
+
+# ----------------------------------------------------------------------------- malformed payloads
+BAD = {
+    "missing Time": lambda d: {k: v for k, v in d.items() if k != "Time"},
+    "missing Amount": lambda d: {k: v for k, v in d.items() if k != "Amount"},
+    "negative Amount": lambda d: {**d, "Amount": -5.0},
+    "Amount above limit": lambda d: {**d, "Amount": 1e12},
+    "negative Time": lambda d: {**d, "Time": -1.0},
+    "V out of range": lambda d: {**d, "V1": 1e6},
+    "string in numeric field": lambda d: {**d, "V1": "NOT_A_NUMBER"},
+    "unknown field": lambda d: {**d, "amount_usd": 10.0},
+    "wrong type for Amount": lambda d: {**d, "Amount": [1, 2]},
+}
+
+
+@pytest.mark.parametrize("name", list(BAD))
+def test_malformed_payloads_get_a_clean_422(client, good, name):
+    r = client.post("/predict", json=BAD[name](good))
+    assert r.status_code == 422
+    b = r.json()
+    assert b["error"] == "validation_error" and b["request_id"] and b["detail"]
+    assert all({"field", "message"} <= set(d) for d in b["detail"])
+
+
+@pytest.mark.parametrize("token", ["NaN", "Infinity", "-Infinity"])
+def test_non_finite_numbers_are_rejected(client, good, token):
+    text = json.dumps({**good, "Amount": 0}).replace('"Amount": 0', f'"Amount": {token}')
+    r = client.post("/predict", content=text, headers={"Content-Type": "application/json"})
+    assert r.status_code == 422
+
+
+@pytest.mark.parametrize("content", ["{not json", "", "[1, 2, 3]", "null"])
+def test_garbage_bodies_get_422_not_500(client, content):
+    r = client.post("/predict", content=content, headers={"Content-Type": "application/json"})
+    assert r.status_code == 422 and r.json()["error"] == "validation_error"
+    assert all(d["field"] == "body" for d in r.json()["detail"])  # never a character offset like "1"
+
+
+def test_error_responses_do_not_echo_input_values(client, good):
+    r = client.post("/predict", json={**good, "V1": "SECRET_TOKEN_123"})
+    assert r.status_code == 422 and "SECRET_TOKEN_123" not in r.text
+
+
+def test_wrong_method_is_405(client):
+    assert client.get("/predict").status_code == 405
+
+
+# ----------------------------------------------------------------------------- API and batch agree on validity
+CASES = {
+    "valid": lambda d: d,
+    "negative amount": lambda d: {**d, "Amount": -1.0},
+    "amount above limit": lambda d: {**d, "Amount": AMOUNT_MAX * 2},
+    "negative time": lambda d: {**d, "Time": -5.0},
+    "V out of range": lambda d: {**d, "V7": 5_000.0},
+    "5 missing V (allowed)": lambda d: {**d, **{f"V{i}": None for i in range(1, 6)}},
+    "6 missing V (rejected)": lambda d: {**d, **{f"V{i}": None for i in range(1, 7)}},
+    "Amount null": lambda d: {**d, "Amount": None},
+}
+
+
+@pytest.mark.parametrize("name", list(CASES))
+def test_api_and_batch_validation_agree(client, good, name):
+    p = CASES[name](good)
+    api_accepts = client.post("/predict", json=p).status_code == 200
+    _, reason = validate_frame(pd.DataFrame([p]))
+    assert api_accepts == bool(reason.isna().iloc[0]), f"API and batch disagree on: {name}"
+
+
+# ----------------------------------------------------------------------------- request ids
+def test_request_id_generated_and_safe_client_id_echoed(client, good):
+    assert client.get("/health").headers["X-Request-ID"]
+    assert client.get("/health", headers={"X-Request-ID": "abc-123"}).headers["X-Request-ID"] == "abc-123"
+    evil = client.get("/health", headers={"X-Request-ID": "bad id\twith spaces"}).headers["X-Request-ID"]
+    assert evil != "bad id\twith spaces" and " " not in evil
+    assert float(client.post("/predict", json=good).headers["X-Process-Time-ms"]) > 0
+
+
+# ----------------------------------------------------------------------------- failure behaviour
+def test_unexpected_scoring_error_returns_clean_500(client, good, monkeypatch):
+    def boom(_):
+        raise RuntimeError("internal detail: secret path C:/x")
+
+    monkeypatch.setattr(client.app.state.scorer, "predict_proba", boom)
+    r = client.post("/predict", json=good)
+    assert r.status_code == 500 and r.json()["error"] == "internal_error"
+    assert "secret" not in r.text and "Traceback" not in r.text
+    assert client.get("/health").status_code == 200  # service stays up after the failure
+
+
+def test_missing_artifacts_start_in_unavailable_mode(tmp_path, good):
+    with TestClient(create_app(tmp_path)) as c:  # empty directory: no model
+        h = c.get("/health")
+        assert h.status_code == 503 and h.json()["status"] == "unavailable" and h.json()["model_loaded"] is False
+        r = c.post("/predict", json=good)
+        assert r.status_code == 503 and r.json()["error"] == "model_unavailable"
+
+
+def test_corrupt_model_file_is_reported_not_crashed(tmp_path, good):
+    for name in ("preprocessor.joblib", "threshold.json"):
+        shutil.copy(ARTIFACTS_DIR / name, tmp_path / name)
+    (tmp_path / "model.joblib").write_bytes(b"this is not a pickle")
+    with TestClient(create_app(tmp_path)) as c:
+        assert c.get("/health").status_code == 503
+        assert c.post("/predict", json=good).status_code == 503
+
+
+def test_artifact_feature_mismatch_is_detected(tmp_path):
+    for name in ("preprocessor.joblib", "model.joblib"):
+        shutil.copy(ARTIFACTS_DIR / name, tmp_path / name)
+    meta = json.loads((ARTIFACTS_DIR / "threshold.json").read_text())
+    meta["raw_features"] = meta["raw_features"][:-1]  # simulate artifacts from a different code version
+    (tmp_path / "threshold.json").write_text(json.dumps(meta))
+    from serving.predictor import ArtifactError
+
+    with pytest.raises(ArtifactError, match="feature contract"):
+        FraudScorer(tmp_path)
