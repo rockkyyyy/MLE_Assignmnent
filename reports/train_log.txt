@@ -1,0 +1,32 @@
+2026-12-03 16:25:50,044 INFO Loaded 284,807 rows x 31 columns from data/raw/creditcard.csv
+2026-12-03 16:25:53,317 INFO train=170,882 (frauds 360)  val=56,963 (frauds 57)
+2026-12-03 16:25:53,318 INFO Baseline 1: prior-only dummy (no-skill floor)
+2026-12-03 16:25:53,357 INFO Baseline 2: class-weighted logistic regression
+2026-12-03 16:25:54,483 INFO   logistic regression C=0.01  val PR-AUC=0.7377
+2026-12-03 16:25:55,381 INFO   logistic regression C=0.1   val PR-AUC=0.7549
+2026-12-03 16:25:56,262 INFO   logistic regression C=1.0   val PR-AUC=0.7581
+2026-12-03 16:25:56,263 INFO   -> chosen C=1.0
+2026-12-03 16:25:56,263 INFO LightGBM search (12 trials)
+2026-12-03 16:26:00,721 INFO   trial  1/12 cfg=0 weight=none (1)               val PR-AUC=0.7844 (iters=95, 4s)
+2026-12-03 16:26:02,971 INFO   trial  2/12 cfg=0 weight=sqrt (~sqrt(neg/pos))  val PR-AUC=0.6557 (iters=2, 2s)
+2026-12-03 16:26:18,028 INFO   trial  3/12 cfg=0 weight=full (neg/pos)         val PR-AUC=0.7984 (iters=498, 15s)
+2026-12-03 16:26:22,001 INFO   trial  4/12 cfg=1 weight=none (1)               val PR-AUC=0.7900 (iters=161, 4s)
+2026-12-03 16:26:40,052 INFO   trial  5/12 cfg=1 weight=sqrt (~sqrt(neg/pos))  val PR-AUC=0.7494 (iters=994, 18s)
+2026-12-03 16:26:57,048 INFO   trial  6/12 cfg=1 weight=full (neg/pos)         val PR-AUC=0.7915 (iters=952, 17s)
+2026-12-03 16:26:59,630 INFO   trial  7/12 cfg=2 weight=none (1)               val PR-AUC=0.7768 (iters=49, 3s)
+2026-12-03 16:27:07,085 INFO   trial  8/12 cfg=2 weight=sqrt (~sqrt(neg/pos))  val PR-AUC=0.7444 (iters=249, 8s)
+2026-12-03 16:27:24,913 INFO   trial  9/12 cfg=2 weight=full (neg/pos)         val PR-AUC=0.7342 (iters=786, 18s)
+2026-12-03 16:27:29,599 INFO   trial 10/12 cfg=3 weight=none (1)               val PR-AUC=0.7850 (iters=123, 5s)
+2026-12-03 16:27:36,895 INFO   trial 11/12 cfg=3 weight=sqrt (~sqrt(neg/pos))  val PR-AUC=0.7528 (iters=207, 7s)
+2026-12-03 16:27:48,723 INFO   trial 12/12 cfg=3 weight=full (neg/pos)         val PR-AUC=0.7294 (iters=441, 12s)
+2026-12-03 16:27:48,726 INFO Best LightGBM: {'class_weight': 'full (neg/pos)', 'num_leaves': 63, 'val_pr_auc': 0.7984050672190138}
+2026-12-03 16:27:49,892 INFO threshold Prior-only dummy                 0.0021  (val precision 0.001, recall 1.000, floor met: False)
+2026-12-03 16:27:49,892 INFO threshold Logistic regression (baseline)   1.0000  (val precision 0.812, recall 0.684, floor met: True)
+2026-12-03 16:27:49,893 INFO threshold LightGBM                         0.6990  (val precision 0.800, recall 0.772, floor met: True)
+2026-12-03 16:27:49,893 INFO === Evaluating on the held-out TEST split (first and only time) ===
+2026-12-03 16:29:05,449 INFO TEST RESULTS                       PR-AUC  ROC-AUC precision    recall F1-macro
+2026-12-03 16:29:05,450 INFO Prior-only dummy                   0.0013   0.5000     0.001     1.000    0.001
+2026-12-03 16:29:05,450 INFO Logistic regression (baseline)     0.7488   0.9813     0.881     0.693    0.888
+2026-12-03 16:29:05,450 INFO LightGBM                           0.7478   0.9025     0.736     0.707    0.860
+2026-12-03 16:29:05,450 INFO Paired bootstrap PR-AUC diff (LightGBM - LogReg): {"mean_diff": -0.0052408437471468255, "ci95": [-0.08300253363789625, 0.08298378805888375], "share_of_resamples_a_better": 0.434}
+2026-12-03 16:29:05,450 INFO Done in 196s. Artifacts in artifacts/, reports in reports/.

@@ -53,7 +53,8 @@ def load_raw(path: Path = RAW_CSV) -> pd.DataFrame:
         raise ValueError(f"Dataset is missing required columns: {missing}")
     if not set(df[TARGET].unique()) <= {0, 1}:
         raise ValueError(f"Target column '{TARGET}' must be binary 0/1.")
-    log.info("Loaded %s rows x %s columns from %s", f"{len(df):,}", df.shape[1], path)
+    shown = Path(path).resolve().relative_to(ROOT).as_posix() if Path(path).resolve().is_relative_to(ROOT) else Path(path).name
+    log.info("Loaded %s rows x %s columns from %s", f"{len(df):,}", df.shape[1], shown)  # no absolute paths in logs
     return df
 
 
