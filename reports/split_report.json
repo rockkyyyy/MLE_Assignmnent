@@ -1,0 +1,27 @@
+{
+  "train_end_sec": 120396.0,
+  "val_end_sec": 145248.0,
+  "partitions": {
+    "train": {
+      "rows": 170882,
+      "frauds": 360,
+      "fraud_rate_pct": 0.2107,
+      "time_start_h": 0.0,
+      "time_end_h": 33.44
+    },
+    "val": {
+      "rows": 56963,
+      "frauds": 57,
+      "fraud_rate_pct": 0.1001,
+      "time_start_h": 33.44,
+      "time_end_h": 40.35
+    },
+    "test": {
+      "rows": 56962,
+      "frauds": 75,
+      "fraud_rate_pct": 0.1317,
+      "time_start_h": 40.35,
+      "time_end_h": 48.0
+    }
+  }
+}
