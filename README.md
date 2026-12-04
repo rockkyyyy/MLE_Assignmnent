@@ -56,7 +56,7 @@ python -m venv .venv
 .venv\Scripts\activate            # Windows   (macOS / Linux: source .venv/bin/activate)
 pip install -r requirements.txt   # pinned versions
 python src/fetch_data.py          # downloads data/raw/creditcard.csv
-python -m src.train               # ~2 min: trains, evaluates once on test, writes artifacts/ and reports/
+python -m src.train               # 2-5 min: trains, evaluates once on test, writes artifacts/ and reports/
 ```
 
 > Always run modules with `python -m ...` from the repo root. Running a file directly makes pickled classes
@@ -101,13 +101,17 @@ Writes `out/scored.csv` (`record_id, fraud_probability, is_fraud, n_imputed, sco
 ### Tests, profiling, monitoring, robustness
 
 ```bash
-python -m pytest                                                      # all tests
+python -m pytest                                                      # all tests (see note below)
 python -m serving.benchmark run --label after --out reports/benchmark_after.json
 python -m serving.benchmark compare --before reports/benchmark_before.json --after reports/benchmark_after.json
 python -m src.monitor check --input examples/sample_batch.csv         # drift status: exit 0 ok / 10 warn / 20 alert
 python -m src.monitor demo                                            # detection experiments -> reports/drift_report.json
 python -m src.robustness                                              # -> reports/robustness.json
 ```
+
+The suite has 175 tests. The 4 in `tests/test_report.py` are skipped until you have built the report figures
+(`python -m report.make_figures`), so a fresh clone shows `171 passed, 4 skipped`. A from-scratch clone, install, train and
+test run reproduced every metric, the threshold and the critical-feature list exactly.
 
 ## Design notes
 
