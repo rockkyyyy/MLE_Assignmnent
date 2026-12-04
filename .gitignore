@@ -11,3 +11,8 @@ data/processed/
 # Editor / OS
 .vscode/
 .DS_Store
+
+# Generated report output (contains the student name/ID) and its build inputs
+MLME_Assignment_*.pdf
+report/build/
+report/figures/

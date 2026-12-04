@@ -210,7 +210,7 @@ def cmd_run(a) -> None:
 
 
 def cmd_compare(a) -> None:
-    from src.evaluate import BLUE, INK, INK2, ORANGE, _axes, _save
+    from src.evaluate import BLUE, INK, INK2, ORANGE, _axes, _fs, _save
 
     b, f = (json.loads(Path(p).read_text()) for p in (a.before, a.after))
     keys = ("p50_ms", "p95_ms", "p99_ms")
@@ -225,11 +225,11 @@ def cmd_compare(a) -> None:
         vals = [src[k] for k in keys]
         ax.bar(x + (i - 0.5) * (w + 0.04), vals, width=w, color=color, label=name)
         for xi, v in zip(x + (i - 0.5) * (w + 0.04), vals):
-            ax.text(xi, v + lift, f"{v:.1f}", ha="center", color=INK2, fontsize=8.5)
+            ax.text(xi, v + lift, f"{v:.1f}", ha="center", color=INK2, fontsize=_fs(8.5))
     ax.set_xticks(x, ["p50", "p95", "p99"])
     ax.set_ylabel("Request latency, ms (lower is better)")
-    ax.legend(frameon=False, fontsize=8.5, labelcolor=INK2)
-    ax.set_title("POST /predict latency over real HTTP", loc="left", fontsize=11, color=INK)
+    ax.legend(frameon=False, fontsize=_fs(8.5), labelcolor=INK2)
+    ax.set_title("POST /predict latency over real HTTP", loc="left", fontsize=_fs(11), color=INK)
     _save(fig, Path(a.fig))
     print("figure:", a.fig)
 

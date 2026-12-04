@@ -123,8 +123,8 @@ def run() -> dict:
     return report
 
 
-def _plot_psi(psi_by_feature: dict, score_psi: float, path) -> None:
-    from src.evaluate import BLUE, INK, INK2, _axes, _save
+def _plot_psi(psi_by_feature: dict, score_psi: float, path, title: str | None = None) -> None:
+    from src.evaluate import BLUE, INK, INK2, _axes, _fs, _save
     import numpy as np
 
     items = sorted(psi_by_feature.items(), key=lambda kv: kv[1])[-12:]  # 12 most drifted, largest on top
@@ -137,14 +137,15 @@ def _plot_psi(psi_by_feature: dict, score_psi: float, path) -> None:
     for x_line, label, y_label in ((m.PSI_WARN, f"warn at {m.PSI_WARN:.2f}", top_y + 1.6),
                                    (m.PSI_ALERT, f"alert at {m.PSI_ALERT:.2f}", top_y + 0.95)):
         ax.plot([x_line, x_line], [-0.6, y_label - 0.25], color=INK2, lw=1)  # line stops under its own label
-        ax.text(x_line + 0.015, y_label, label, color=INK2, fontsize=8.5, va="center")
+        ax.text(x_line + 0.015, y_label, label, color=INK2, fontsize=_fs(8.5), va="center")
     ax.set_ylim(-0.6, top_y + 2.1)
     for y, (_, v) in enumerate(items):
-        ax.text(v + 0.02, y, f"{v:.2f}", va="center", color=INK2, fontsize=8.5)
+        ax.text(v + 0.02, y, f"{v:.2f}", va="center", color=INK2, fontsize=_fs(8.5), zorder=5,
+                bbox=dict(facecolor="white", edgecolor="none", pad=0.6))  # keeps the number legible over a threshold line
     ax.spines["left"].set_visible(False)
     ax.set_xlabel("Population Stability Index vs training data")
     ax.set_xlim(0, max(v for _, v in items) * 1.15)
-    ax.set_title(f"Input drift of the test window (model score PSI only {score_psi:.3f})", loc="left", fontsize=11, color=INK)
+    ax.set_title(title or f"Input drift of the test window (model score PSI only {score_psi:.3f})", loc="left", fontsize=_fs(11), color=INK)
     _save(fig, path)
 
 

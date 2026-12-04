@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import logging
+from contextlib import contextmanager
 from pathlib import Path
 
 import matplotlib
@@ -167,10 +168,31 @@ def paired_bootstrap_pr_auc_diff(y, s_a, s_b, n_boot: int = 500, seed: int = 42)
 
 
 # =============================================================================== figures
+# "full" renders standalone PNGs; "compact" redraws the SAME figure at report-column size (~3.5 in wide)
+# with proportionally larger text, so it stays legible when printed at that width.
+_STYLE = {"fig": 1.0, "font": 1.0}
+
+
+@contextmanager
+def compact_figures():
+    """with compact_figures(): plot_...(...)  ->  a smaller canvas with relatively larger text."""
+    old = dict(_STYLE)
+    _STYLE.update(fig=0.56, font=0.8)
+    try:
+        yield
+    finally:
+        _STYLE.update(old)
+
+
+def _fs(points: float) -> float:
+    """Font size in the current style."""
+    return points * _STYLE["font"]
+
+
 def _axes(figsize=(6.4, 4.4)):
-    plt.rcParams.update({"font.family": "DejaVu Sans", "text.color": INK, "axes.labelcolor": INK2,
+    plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": _fs(10), "text.color": INK, "axes.labelcolor": INK2,
                          "xtick.color": INK2, "ytick.color": INK2})
-    fig, ax = plt.subplots(figsize=figsize)
+    fig, ax = plt.subplots(figsize=(figsize[0] * _STYLE["fig"], figsize[1] * _STYLE["fig"]))
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
     for side in ("left", "bottom"):
@@ -193,20 +215,22 @@ def plot_pr_curves(y, scores: dict, operating_points: dict, prevalence: float, p
     fig, ax = _axes()
     for (name, s), color in zip(scores.items(), (BLUE, ORANGE)):
         p, r, _ = precision_recall_curve(y, s)
-        ax.plot(r, p, color=color, lw=1.8, solid_capstyle="round", label=f"{name} (PR-AUC {pr_auc(y, s):.3f})")
+        short = name.split(" (")[0] if _STYLE["fig"] < 1 else name  # shorter legend text on the small canvas
+        ax.plot(r, p, color=color, lw=1.8, solid_capstyle="round", label=f"{short} (PR-AUC {pr_auc(y, s):.3f})")
         if name in operating_points:
             rec, prec = operating_points[name]
             ax.plot([rec], [prec], "o", ms=8, color=color, mec="white", mew=2, zorder=5)
-    ax.axhline(prevalence, color=INK2, lw=1, label=f"No-skill: predict the prior ({prevalence:.2%})")
+    ax.axhline(prevalence, color=INK2, lw=1, label=(f"No-skill, prior ({prevalence:.2%})" if _STYLE["fig"] < 1
+                                                     else f"No-skill: predict the prior ({prevalence:.2%})"))
     handles, labels = ax.get_legend_handles_labels()
     handles.append(Line2D([], [], marker="o", ls="", ms=8, color=INK2, mec="white", mew=2))
-    labels.append("Operating point (threshold chosen on validation)")
-    ax.legend(handles, labels, loc="lower left", frameon=False, fontsize=8.5, labelcolor=INK2)
+    labels.append("Operating point" if _STYLE["fig"] < 1 else "Operating point (threshold chosen on validation)")
+    ax.legend(handles, labels, loc="lower left", frameon=False, fontsize=_fs(8.5), labelcolor=INK2)
     ax.set_xlabel("Recall (share of fraud caught)")
     ax.set_ylabel("Precision (share of alerts that are fraud)")
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1.02)
-    ax.set_title(title, loc="left", fontsize=11, color=INK)
+    ax.set_title(title, loc="left", fontsize=_fs(11), color=INK)
     _save(fig, path)
 
 
@@ -218,15 +242,15 @@ def plot_threshold_tradeoff(y_val, s_val, thr: float, min_precision: float, path
     ax.plot(t, r[:-1], color=ORANGE, lw=1.8, solid_capstyle="round", label="Recall")
     ax.axhline(min_precision, color=GRID, lw=1)
     ax.axvline(thr, color=INK2, lw=1)
-    ax.text(thr + 0.012, 0.03, f"chosen threshold {thr:.2f}", color=INK2, fontsize=8.5, va="bottom")
-    ax.text(0.99, min_precision + 0.015, f"precision floor {min_precision:.0%}", color=INK2, fontsize=8.5,
+    ax.text(thr + 0.012, 0.03, f"chosen threshold {thr:.2f}", color=INK2, fontsize=_fs(8.5), va="bottom")
+    ax.text(0.99, min_precision + 0.015, f"precision floor {min_precision:.0%}", color=INK2, fontsize=_fs(8.5),
             ha="right", va="bottom")
-    ax.legend(loc="lower left", frameon=False, fontsize=8.5, labelcolor=INK2)
+    ax.legend(loc="lower left", frameon=False, fontsize=_fs(8.5), labelcolor=INK2)
     ax.set_xlabel("Decision threshold on fraud score")
     ax.set_ylabel("Metric value")
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1.02)
-    ax.set_title("Threshold trade-off on validation data", loc="left", fontsize=11, color=INK)
+    ax.set_title("Threshold trade-off on validation data", loc="left", fontsize=_fs(11), color=INK)
     _save(fig, path)
 
 
@@ -244,12 +268,12 @@ def plot_confusion_matrix(cm: dict, path: Path, title: str) -> None:
             ink = "#ffffff" if share[i, j] > 0.5 else INK  # white/near-black by fill luminance
             pct = f"{share[i, j]:.2%}" if share[i, j] < 0.01 else f"{share[i, j]:.1%}"  # keep 0.03% readable
             ax.text(j + 0.5, i + 0.5, f"{int(mat[i, j]):,}\n{pct} of row", ha="center", va="center",
-                    color=ink, fontsize=10)
+                    color=ink, fontsize=_fs(10))
     ax.set_xticks([0.5, 1.5], ["Predicted legit", "Predicted fraud"])
     ax.set_yticks([0.5, 1.5], ["Actually legit", "Actually fraud"])
     for side in ("left", "bottom"):
         ax.spines[side].set_visible(False)
-    ax.set_title(title, loc="left", fontsize=11, color=INK)
+    ax.set_title(title, loc="left", fontsize=_fs(11), color=INK)
     _save(fig, path)
 
 
@@ -264,11 +288,11 @@ def plot_feature_importance(names, gains, path: Path, top: int = 10) -> None:
     ax.barh(np.arange(len(order)), pct, height=0.55, color=BLUE)
     ax.set_yticks(np.arange(len(order)), [names[i] for i in order])
     for y_pos, v in enumerate(pct):
-        ax.text(v + 0.4, y_pos, f"{v:.1f}%", va="center", color=INK2, fontsize=8.5)
+        ax.text(v + 0.4, y_pos, f"{v:.1f}%", va="center", color=INK2, fontsize=_fs(8.5))
     ax.spines["left"].set_visible(False)
     ax.set_xlabel("Share of total split gain (%)")
     ax.set_xlim(0, pct.max() * 1.15)
-    ax.set_title(f"Top {top} features - LightGBM", loc="left", fontsize=11, color=INK)
+    ax.set_title(f"Top {top} features - LightGBM", loc="left", fontsize=_fs(11), color=INK)
     _save(fig, path)
 
 
