@@ -265,3 +265,69 @@ def test_artifact_feature_mismatch_is_detected(tmp_path):
 
     with pytest.raises(ArtifactError, match="feature contract"):
         FraudScorer(tmp_path)
+
+
+# ----------------------------------------------------------------------------- critical-feature policy
+def _critical(client) -> str:
+    crit = client.app.state.scorer.critical_features
+    assert crit, "artifacts/critical_features.json should name a critical feature (run python -m src.fallback)"
+    return crit[0]
+
+
+def test_missing_critical_feature_is_answered_by_the_fallback_not_the_model(client, good):
+    c = _critical(client)
+    for body in ({**good, c: None}, {k: v for k, v in good.items() if k != c}):  # explicit null and absent
+        r = client.post("/predict", json=body)
+        assert r.status_code == 200
+        b = r.json()
+        assert b["degraded"] is True and b["model_version"] == "fallback" and b["decision_threshold"] is None
+        assert b["scoring_mode"] in ("fallback_rule", "fallback_prior")
+        assert b["fallback_reason"] == f"critical_feature_missing:{c}" and c in b["imputed_features"]
+
+
+def test_missing_non_critical_feature_still_goes_to_the_model(client, good):
+    non_critical = next(f for f in ("V12", "V4", "V14") if f not in client.app.state.scorer.critical_features)
+    b = client.post("/predict", json={**good, non_critical: None}).json()
+    assert b["degraded"] is False and b["scoring_mode"] == "model" and b["fallback_reason"] is None
+
+
+def test_api_and_batch_scoring_agree_including_critical_missing_rows(client, real_sample):
+    scorer = client.app.state.scorer
+    rows = real_sample.iloc[::7].copy()
+    rows.loc[rows.index[::2], _critical(client)] = np.nan  # every other row loses the critical feature
+    p, flag, mode = scorer.score_safe(rows[RAW_FEATURES].to_numpy(dtype=float))
+    assert {"model", "fallback_rule"} <= set(mode)  # the sample really exercises both routes
+    for i, (_, r) in enumerate(rows.iterrows()):
+        body = {c: (None if np.isnan(r[c]) else float(r[c])) for c in RAW_FEATURES}
+        b = client.post("/predict", json=body).json()
+        assert b["fraud_probability"] == pytest.approx(p[i], abs=1e-12)
+        assert b["is_fraud"] == bool(flag[i]) and b["scoring_mode"] == mode[i]
+
+
+def test_critical_routing_is_disabled_without_the_artifact_and_says_so(tmp_path, real_sample, caplog):
+    for name in ("preprocessor.joblib", "model.joblib", "threshold.json"):
+        shutil.copy(ARTIFACTS_DIR / name, tmp_path / name)
+    with caplog.at_level("WARNING"):
+        scorer = FraudScorer(tmp_path)
+    assert scorer.critical_features == [] and "routing DISABLED" in caplog.text
+    X = real_sample[RAW_FEATURES].iloc[:3].to_numpy(dtype=float)
+    X[:, RAW_FEATURES.index("V10")] = np.nan
+    assert set(scorer.score_safe(X)[2]) == {"model"}
+
+
+@pytest.mark.parametrize("content", ["{ not json", '{"features": ["NOT_A_FEATURE"]}', '{"wrong": 1}'])
+def test_bad_critical_file_disables_routing_instead_of_crashing(tmp_path, real_sample, content):
+    for name in ("preprocessor.joblib", "model.joblib", "threshold.json"):
+        shutil.copy(ARTIFACTS_DIR / name, tmp_path / name)
+    (tmp_path / "critical_features.json").write_text(content)
+    assert FraudScorer(tmp_path).critical_features == []
+
+
+def test_metrics_count_critical_fallbacks_as_degraded(real_sample):
+    good = payload(real_sample.iloc[30])
+    with TestClient(create_app()) as c:
+        crit = c.app.state.scorer.critical_features[0]
+        c.post("/predict", json=good)
+        c.post("/predict", json={**good, crit: None})
+        m = c.get("/metrics").json()
+    assert m["rates"]["degraded_fallback"] == pytest.approx(0.5)

@@ -33,7 +33,8 @@ from sklearn.model_selection import ParameterSampler
 
 from src import evaluate as ev
 from src import monitor
-from src.fallback import FALLBACK_FILE, evaluate_fallback, fit_fallback
+from src.fallback import CRITICAL_FILE, FALLBACK_FILE, evaluate_fallback, find_critical_features, fit_fallback
+from src.fast_inference import FastPreprocessor
 from src.data_pipeline import (
     ARTIFACTS_DIR,
     MODEL_FEATURES,
@@ -213,6 +214,11 @@ def main() -> None:
     (ARTIFACTS_DIR / "threshold.json").write_text(json.dumps(meta, indent=2, default=_jsonable))
     fb_rule = fit_fallback(Xtr_raw, ytr)  # degraded-mode backup rule: fitted on TRAIN only (src/fallback.py)
     (ARTIFACTS_DIR / FALLBACK_FILE).write_text(json.dumps(fb_rule, indent=2))
+    # Features the model cannot do without: requests missing one are routed to the fallback (VALIDATION data)
+    fast = FastPreprocessor.from_pipeline(pre)
+    crit = find_critical_features(lambda A: lgbm.booster_.predict(fast.transform(A)), Xva_raw, yva)
+    (ARTIFACTS_DIR / CRITICAL_FILE).write_text(json.dumps(crit, indent=2))
+    log.info("critical features: %s", crit["features"])
     # Drift-monitoring reference: feature bins from TRAIN, score bins from VALIDATION (src/monitor.py)
     ref = monitor.build_reference(Xtr_raw, val_scores["LightGBM"], chosen["threshold"], monitor.top_monitored_features(lgbm))
     monitor.REFERENCE_PATH.write_text(json.dumps(ref))

@@ -1,0 +1,123 @@
+{
+  "criterion": "validation PR-AUC falls by >= 15% (relative) when the feature alone is missing",
+  "relative_drop_threshold": 0.15,
+  "baseline_pr_auc": 0.7984050672190138,
+  "evaluated_on": "validation",
+  "features": [
+    "V10"
+  ],
+  "per_feature": {
+    "V10": {
+      "pr_auc_when_missing": 0.14948730514750516,
+      "relative_drop": 0.8127675896795146
+    },
+    "V12": {
+      "pr_auc_when_missing": 0.7253967840950545,
+      "relative_drop": 0.09144266002501727
+    },
+    "V4": {
+      "pr_auc_when_missing": 0.7444150341462664,
+      "relative_drop": 0.06762235773478274
+    },
+    "V14": {
+      "pr_auc_when_missing": 0.769289161891651,
+      "relative_drop": 0.03646758584433677
+    },
+    "V22": {
+      "pr_auc_when_missing": 0.7784524798339864,
+      "relative_drop": 0.024990557054611225
+    },
+    "V6": {
+      "pr_auc_when_missing": 0.787109202926864,
+      "relative_drop": 0.014148036824835404
+    },
+    "V11": {
+      "pr_auc_when_missing": 0.7885046847201402,
+      "relative_drop": 0.012400199980391382
+    },
+    "V8": {
+      "pr_auc_when_missing": 0.7887321809632468,
+      "relative_drop": 0.012115261604562938
+    },
+    "V21": {
+      "pr_auc_when_missing": 0.7906665703139659,
+      "relative_drop": 0.00969244462839203
+    },
+    "V16": {
+      "pr_auc_when_missing": 0.7922503657912328,
+      "relative_drop": 0.007708745448245948
+    },
+    "V5": {
+      "pr_auc_when_missing": 0.7933387188236375,
+      "relative_drop": 0.0063455864740730285
+    },
+    "V17": {
+      "pr_auc_when_missing": 0.7937185554533741,
+      "relative_drop": 0.00586984221175308
+    },
+    "V3": {
+      "pr_auc_when_missing": 0.7938995993935651,
+      "relative_drop": 0.00564308520879262
+    },
+    "V20": {
+      "pr_auc_when_missing": 0.7952248226065592,
+      "relative_drop": 0.003983247029646168
+    },
+    "V19": {
+      "pr_auc_when_missing": 0.7968245879338244,
+      "relative_drop": 0.0019795456593161916
+    },
+    "V1": {
+      "pr_auc_when_missing": 0.7968261399548286,
+      "relative_drop": 0.0019776017575700825
+    },
+    "V23": {
+      "pr_auc_when_missing": 0.7970353804141185,
+      "relative_drop": 0.0017155286973142784
+    },
+    "V28": {
+      "pr_auc_when_missing": 0.7970387786344295,
+      "relative_drop": 0.0017112724363628398
+    },
+    "V7": {
+      "pr_auc_when_missing": 0.7970919213520449,
+      "relative_drop": 0.0016447113387479818
+    },
+    "V27": {
+      "pr_auc_when_missing": 0.7973467611605535,
+      "relative_drop": 0.0013255252276223946
+    },
+    "V18": {
+      "pr_auc_when_missing": 0.7977168853678422,
+      "relative_drop": 0.0008619457458713868
+    },
+    "V25": {
+      "pr_auc_when_missing": 0.7980898135329245,
+      "relative_drop": 0.0003948543152254735
+    },
+    "V26": {
+      "pr_auc_when_missing": 0.7990462030979106,
+      "relative_drop": -0.0008030208038758989
+    },
+    "V15": {
+      "pr_auc_when_missing": 0.799710363495378,
+      "relative_drop": -0.0016348797495872598
+    },
+    "V24": {
+      "pr_auc_when_missing": 0.8009007917457421,
+      "relative_drop": -0.003125887634232276
+    },
+    "V13": {
+      "pr_auc_when_missing": 0.8016822291990764,
+      "relative_drop": -0.0041046357477132435
+    },
+    "V9": {
+      "pr_auc_when_missing": 0.8026906214509464,
+      "relative_drop": -0.005367644079289097
+    },
+    "V2": {
+      "pr_auc_when_missing": 0.8049987214521239,
+      "relative_drop": -0.00825853254673966
+    }
+  }
+}

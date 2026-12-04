@@ -134,17 +134,29 @@ def create_app(artifacts_dir: Path | str | None = None) -> FastAPI:
         # Straight to a NumPy row (NaN = missing): building a DataFrame per request costs more than the model.
         X = np.array([[np.nan if fields[c] is None else fields[c] for c in RAW_FEATURES]], dtype=np.float64)
         common = dict(transaction_id=tx.transaction_id, imputed_features=imputed)
+
+        def degraded(reason: str) -> PredictionResponse:
+            """Answer from the fallback and say so: degraded=true, with the reason (never an exception message)."""
+            proba, flagged, mode = scorer.fallback.score(fields)
+            request.state.degraded = True
+            return PredictionResponse(fraud_probability=proba, is_fraud=flagged, decision_threshold=None,
+                                      model_version="fallback", scoring_mode=mode, degraded=True,
+                                      fallback_reason=reason, **common)
+
+        # A critical feature is missing: imputing it would make the model guess (validation PR-AUC 0.80 -> 0.15
+        # without V10), so a simpler, honest fallback answers instead.
+        missing_critical = scorer.missing_critical_features(fields)
+        if missing_critical:
+            log.warning("request_id=%s critical feature(s) missing %s; answering from the fallback",
+                        request.state.request_id, missing_critical)
+            return degraded("critical_feature_missing:" + ",".join(missing_critical))
         try:
             proba = float(scorer.predict_array(X)[0])
             return PredictionResponse(fraud_probability=proba, is_fraud=proba >= scorer.threshold,
                                       decision_threshold=scorer.threshold, model_version=scorer.model_version, **common)
         except Exception as exc:  # model/preprocessing failed at run time -> degrade, don't drop the request
             log.exception("request_id=%s model scoring failed; answering from the fallback", request.state.request_id)
-            proba, flagged, mode = scorer.fallback.score(fields)
-            request.state.degraded = True
-            return PredictionResponse(fraud_probability=proba, is_fraud=flagged, decision_threshold=None,
-                                      model_version="fallback", scoring_mode=mode, degraded=True,
-                                      fallback_reason=type(exc).__name__, **common)
+            return degraded(type(exc).__name__)
 
     return app
 

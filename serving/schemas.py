@@ -57,7 +57,9 @@ class PredictionResponse(BaseModel):
     imputed_features: list[str] = Field(default_factory=list, description="Features that were null/absent and imputed.")
     scoring_mode: str = Field("model", description="'model' | 'fallback_rule' | 'fallback_prior'")
     degraded: bool = Field(False, description="True when the answer came from a fallback, not the model.")
-    fallback_reason: str | None = Field(None, description="Exception class that triggered the fallback (never its message).")
+    fallback_reason: str | None = Field(
+        None, description="Why the fallback answered: 'critical_feature_missing:<names>' or the exception CLASS "
+                          "that broke scoring (never its message).")
 
 
 class HealthResponse(BaseModel):

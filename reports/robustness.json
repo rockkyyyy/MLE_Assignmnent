@@ -183,6 +183,29 @@
       }
     }
   },
+  "critical_feature_policy": [
+    {
+      "missing_feature": "V10",
+      "imputed_model": {
+        "recall": 0.2982456140350877,
+        "precision": 0.17,
+        "alerts_per_10k": 17.55525516563383,
+        "pr_auc": 0.14948730514750516
+      },
+      "policy_fallback": {
+        "recall": 0.5614035087719298,
+        "precision": 0.2077922077922078,
+        "alerts_per_10k": 27.035092955076102,
+        "pr_auc": 0.11709415592915223
+      },
+      "rows_routed_to_fallback": 56963,
+      "unperturbed_model": {
+        "recall": 0.7719298245614035,
+        "precision": 0.8,
+        "alerts_per_10k": 9.655390341098608
+      }
+    }
+  ],
   "time_shift": {
     "shift_days": 7,
     "max_abs_score_change": 0.0

@@ -16,7 +16,7 @@ import pandas as pd
 
 from serving.schemas import AMOUNT_MAX, MAX_MISSING_V, TIME_MAX, V_ABS_MAX
 from src.data_pipeline import ARTIFACTS_DIR, MODEL_FEATURES, RAW_FEATURES, V_COLS
-from src.fallback import FallbackScorer
+from src.fallback import CRITICAL_FILE, FallbackScorer
 from src.fast_inference import FastPreprocessor
 
 log = logging.getLogger(__name__)
@@ -68,7 +68,30 @@ class FraudScorer:
         digest = hashlib.sha256((d / "model.joblib").read_bytes()).hexdigest()[:8]
         self.model_version = f"lightgbm-{digest}"
         self._fast = self._build_fast_path()
-        self.fallback = FallbackScorer.load(d, self.train_fraud_rate)  # backup if the model fails at run time
+        self.fallback = FallbackScorer.load(d, self.train_fraud_rate)  # backup if the model cannot answer
+        self.critical_features = self._load_critical_features(d)
+
+    @staticmethod
+    def _load_critical_features(d: Path) -> list[str]:
+        """Features the model cannot do without (see src.fallback.find_critical_features). Never raises."""
+        try:
+            feats = list(json.loads((d / CRITICAL_FILE).read_text())["features"])
+            unknown = [f for f in feats if f not in RAW_FEATURES]
+            if unknown:
+                raise ValueError(f"unknown feature names {unknown}")
+            return feats
+        except Exception as exc:
+            log.warning("critical-feature routing DISABLED (%s: %s); run `python -m src.fallback`", type(exc).__name__, exc)
+            return []
+
+    def missing_critical_features(self, row: dict) -> list[str]:
+        """Critical features that are absent/None/non-finite in a single raw-feature dict (API path)."""
+        out = []
+        for f in self.critical_features:
+            v = row.get(f)
+            if v is None or not np.isfinite(v):
+                out.append(f)
+        return out
 
     def _build_fast_path(self) -> FastPreprocessor | None:
         """NumPy preprocessing, enabled only if it reproduces the sklearn pipeline on the probe rows."""
@@ -97,9 +120,28 @@ class FraudScorer:
         """The original sklearn path: slower, but the source of truth the fast path is tested against."""
         return self.model.predict_proba(self.preprocessor.transform(X_raw[RAW_FEATURES]))[:, 1]
 
-    def score(self, X_raw: pd.DataFrame) -> pd.DataFrame:
-        p = self.predict_proba(X_raw)
-        return pd.DataFrame({"fraud_probability": p, "is_fraud": p >= self.threshold}, index=X_raw.index)
+    def score_safe(self, X: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Score an (n, 30) float array (RAW_FEATURES order, NaN = missing) with the full reliability policy.
+
+        Rows missing a CRITICAL feature are answered by the fallback (the model would be guessing);
+        every other row goes to the model. Returns (probability, is_fraud, scoring_mode) arrays in
+        input order. This is the batch path's equivalent of what /predict does per request.
+        """
+        X = np.asarray(X, dtype=np.float64)
+        n = len(X)
+        proba, flag = np.empty(n), np.zeros(n, dtype=bool)
+        mode = np.full(n, "model", dtype=object)
+        if self.critical_features:
+            idx = [RAW_FEATURES.index(f) for f in self.critical_features]
+            use_fallback = ~np.isfinite(X[:, idx]).all(axis=1)
+        else:
+            use_fallback = np.zeros(n, dtype=bool)
+        if (~use_fallback).any():
+            p = self.predict_array(X[~use_fallback])
+            proba[~use_fallback], flag[~use_fallback] = p, p >= self.threshold
+        if use_fallback.any():
+            proba[use_fallback], flag[use_fallback], mode[use_fallback] = self.fallback.score_matrix(X[use_fallback], RAW_FEATURES)
+        return proba, flag, mode
 
 
 def validate_frame(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:

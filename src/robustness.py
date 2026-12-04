@@ -26,7 +26,7 @@ import pandas as pd
 
 from src import evaluate as ev
 from src import monitor
-from src.data_pipeline import ARTIFACTS_DIR, REPORTS_DIR, V_COLS, load_raw, split_xy, temporal_split
+from src.data_pipeline import ARTIFACTS_DIR, RAW_FEATURES, REPORTS_DIR, V_COLS, load_raw, split_xy, temporal_split
 
 log = logging.getLogger("robustness")
 SEED = 42
@@ -93,6 +93,34 @@ def evaluate_outliers(scorer, X, y) -> dict:
         out["cases"][name] = {**_metrics(y, p, scorer.threshold),
                               "flag_rate_vs_baseline": float(np.mean(p >= scorer.threshold) / max(np.mean(scorer.predict_proba(X) >= scorer.threshold), 1e-12))}
     return out
+
+
+def _flag_metrics(y: np.ndarray, flag: np.ndarray) -> dict:
+    tp, fp, fn = int((flag & (y == 1)).sum()), int((flag & (y == 0)).sum()), int((~flag & (y == 1)).sum())
+    return {"recall": tp / max(tp + fn, 1), "precision": tp / max(tp + fp, 1), "alerts_per_10k": float(flag.mean() * 1e4)}
+
+
+def evaluate_critical_policy(scorer, X, y) -> list[dict]:
+    """The missing-critical-feature policy, before vs after.
+
+    Blank each critical feature in EVERY validation row. 'imputed model' is the old behaviour (the model
+    sees the training median and answers as usual); 'policy' is what serving does now (the fallback answers).
+    """
+    base = X[RAW_FEATURES].to_numpy(dtype=float)
+    rows = []
+    for f in scorer.critical_features:
+        A = base.copy()
+        A[:, RAW_FEATURES.index(f)] = np.nan
+        p_model = scorer.predict_array(A)
+        p_pol, flag_pol, mode = scorer.score_safe(A)
+        rows.append({
+            "missing_feature": f,
+            "imputed_model": {**_flag_metrics(y, p_model >= scorer.threshold), "pr_auc": ev.pr_auc(y, p_model)},
+            "policy_fallback": {**_flag_metrics(y, flag_pol), "pr_auc": ev.pr_auc(y, p_pol)},
+            "rows_routed_to_fallback": int((mode != "model").sum()),
+            "unperturbed_model": _flag_metrics(y, scorer.predict_proba(X) >= scorer.threshold),
+        })
+    return rows
 
 
 def evaluate_time_shift(scorer, X) -> dict:
@@ -185,6 +213,7 @@ def run() -> dict:
         "missing_random": evaluate_missing(scorer, X, y),
         "missing_top_features": evaluate_top_missing(scorer, X, y, top),
         "outliers": evaluate_outliers(scorer, X, y),
+        "critical_feature_policy": evaluate_critical_policy(scorer, X, y),
         "time_shift": evaluate_time_shift(scorer, X),
         "malformed_input_api": malformed_matrix(good),
         "unseen_categories": "not applicable - every input is numeric; unknown fields are rejected (see malformed_input_api)",
@@ -205,6 +234,12 @@ def _print(rep: dict) -> None:
     print("2.  EXTREME OUTLIERS   baseline PR-AUC %.3f recall %.3f" % (rep["outliers"]["baseline"]["pr_auc"], rep["outliers"]["baseline"]["recall"]))
     for name, c in rep["outliers"]["cases"].items():
         print(f"   {name:<48} PR-AUC {c['pr_auc']:.3f} recall {c['recall']:.3f} alerts/10k {c['alerts_per_10k']:7.1f} (x{c['flag_rate_vs_baseline']:.2f} flags) finite={c['all_scores_finite']}")
+    print("2b. CRITICAL-FEATURE POLICY (feature missing in EVERY validation row)")
+    for r in rep["critical_feature_policy"]:
+        u, a, b = r["unperturbed_model"], r["imputed_model"], r["policy_fallback"]
+        print(f"   {r['missing_feature']}: unperturbed model  recall {u['recall']:.3f} precision {u['precision']:.3f} alerts/10k {u['alerts_per_10k']:.1f}")
+        print(f"        imputed model (old)  recall {a['recall']:.3f} precision {a['precision']:.3f} alerts/10k {a['alerts_per_10k']:.1f}  PR-AUC {a['pr_auc']:.3f}")
+        print(f"        policy: fallback     recall {b['recall']:.3f} precision {b['precision']:.3f} alerts/10k {b['alerts_per_10k']:.1f}  PR-AUC {b['pr_auc']:.3f}  ({r['rows_routed_to_fallback']} rows routed)")
     print("3.  TIME +7 DAYS: max |score change| =", rep["time_shift"]["max_abs_score_change"])
     print("4.  MALFORMED INPUT (real API)")
     for r in rep["malformed_input_api"]:

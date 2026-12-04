@@ -32,12 +32,13 @@ def test_scores_every_row_and_matches_direct_scoring(tmp_path, csv_in):
     out = tmp_path / "out" / "scored.csv"
     s = run_batch(path, out)
     res = pd.read_csv(out)
-    assert list(res.columns) == ["record_id", "fraud_probability", "is_fraud", "n_imputed"]
+    assert list(res.columns) == ["record_id", "fraud_probability", "is_fraud", "n_imputed", "scoring_mode"]
     assert len(res) == len(df) == s["rows_scored"] and s["rows_rejected"] == 0
     assert res["record_id"].tolist() == list(range(len(df)))  # default id = 0-based row number
     expected = FraudScorer(ARTIFACTS_DIR).predict_proba(df[RAW_FEATURES])
     np.testing.assert_allclose(res["fraud_probability"], expected, rtol=0, atol=1e-9)  # CSV round-trip precision
     assert res["is_fraud"].tolist() == (expected >= s["decision_threshold"]).tolist()
+    assert set(res["scoring_mode"]) == {"model"} and s["rows_scored_by_fallback"] == 0  # complete rows -> model
 
 
 def test_id_column_is_used_as_record_id(tmp_path, csv_in):
@@ -145,7 +146,7 @@ def test_completely_empty_file_is_fatal(tmp_path):
 def test_header_only_file_produces_empty_wellformed_output(tmp_path, csv_in):
     csv_in[1].head(0).to_csv(tmp_path / "hdr.csv", index=False)
     assert cli("--input", tmp_path / "hdr.csv", "--output", tmp_path / "o.csv") == EXIT_OK
-    assert list(pd.read_csv(tmp_path / "o.csv").columns) == ["record_id", "fraud_probability", "is_fraud", "n_imputed"]
+    assert list(pd.read_csv(tmp_path / "o.csv").columns) == ["record_id", "fraud_probability", "is_fraud", "n_imputed", "scoring_mode"]
 
 
 def test_missing_artifacts_are_fatal(tmp_path, csv_in):
@@ -154,7 +155,7 @@ def test_missing_artifacts_are_fatal(tmp_path, csv_in):
 
 def test_mid_run_failure_leaves_no_partial_output(tmp_path, csv_in, monkeypatch):
     calls = {"n": 0}
-    real_score = FraudScorer.score
+    real_score = FraudScorer.score_safe
 
     def flaky(self, X):
         calls["n"] += 1
@@ -162,7 +163,7 @@ def test_mid_run_failure_leaves_no_partial_output(tmp_path, csv_in, monkeypatch)
             raise RuntimeError("simulated crash in chunk 2")
         return real_score(self, X)
 
-    monkeypatch.setattr(predict_batch.FraudScorer, "score", flaky)
+    monkeypatch.setattr(predict_batch.FraudScorer, "score_safe", flaky)
     assert cli("--input", csv_in[0], "--output", tmp_path / "o.csv", "--chunk-size", 30) == EXIT_FATAL
     assert calls["n"] == 2
     assert list(tmp_path.glob("o*")) == []  # chunk 1 was written to a temp file that got cleaned up
@@ -178,3 +179,40 @@ def test_module_entrypoint_works_in_a_fresh_process(tmp_path, csv_in):
     assert run.returncode == 0, run.stderr
     assert "DONE rows_in=100 scored=100" in run.stderr  # execution status is logged
     assert len(pd.read_csv(tmp_path / "o.csv")) == 100
+
+
+# ----------------------------------------------------------------------------- critical-feature policy
+def test_rows_missing_a_critical_feature_are_answered_by_the_fallback(tmp_path, csv_in):
+    path, df = csv_in
+    crit = FraudScorer(ARTIFACTS_DIR).critical_features[0]
+    df = df.copy()
+    df.loc[[3, 4, 50], crit] = np.nan
+    df.to_csv(tmp_path / "crit.csv", index=False)
+    s = run_batch(tmp_path / "crit.csv", tmp_path / "o.csv")
+    res = pd.read_csv(tmp_path / "o.csv")
+    assert s["rows_scored_by_fallback"] == 3 and s["rows_rejected"] == 0 and s["critical_features"] == [crit]
+    assert res.loc[[3, 4, 50], "scoring_mode"].isin(["fallback_rule", "fallback_prior"]).all()
+    assert (res.drop(index=[3, 4, 50])["scoring_mode"] == "model").all()
+    assert (res.loc[[3, 4, 50], "n_imputed"] == 1).all()  # still reported as imputed/missing
+
+
+def test_fallback_rows_do_not_change_the_scores_of_other_rows(tmp_path, csv_in):
+    path, df = csv_in
+    crit = FraudScorer(ARTIFACTS_DIR).critical_features[0]
+    run_batch(path, tmp_path / "clean.csv")
+    dirty = df.copy()
+    dirty.loc[10, crit] = np.nan
+    dirty.to_csv(tmp_path / "dirty.csv", index=False)
+    run_batch(tmp_path / "dirty.csv", tmp_path / "dirty_out.csv")
+    a = pd.read_csv(tmp_path / "clean.csv").drop(index=10)
+    b = pd.read_csv(tmp_path / "dirty_out.csv").drop(index=10)
+    np.testing.assert_allclose(a["fraud_probability"], b["fraud_probability"], atol=1e-12)
+
+
+def test_too_many_missing_still_rejects_before_the_fallback_is_considered(tmp_path, csv_in):
+    path, df = csv_in
+    df = df.copy()
+    df.loc[0, [f"V{i}" for i in range(1, 9)]] = np.nan  # 8 missing, including the critical feature
+    df.to_csv(tmp_path / "x.csv", index=False)
+    s = run_batch(tmp_path / "x.csv", tmp_path / "o.csv")
+    assert s["rows_rejected"] == 1 and s["rows_scored_by_fallback"] == 0

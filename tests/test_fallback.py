@@ -7,8 +7,15 @@ import pandas as pd
 import pytest
 
 from src import fallback
-from src.data_pipeline import ARTIFACTS_DIR, V_COLS
-from src.fallback import FALLBACK_FILE, FallbackScorer, evaluate_fallback, fit_fallback
+from src.data_pipeline import ARTIFACTS_DIR, RAW_FEATURES, V_COLS
+from src.fallback import (
+    CRITICAL_FILE,
+    FALLBACK_FILE,
+    FallbackScorer,
+    evaluate_fallback,
+    find_critical_features,
+    fit_fallback,
+)
 
 
 @pytest.fixture()
@@ -83,3 +90,51 @@ def test_saved_rule_is_sane_and_has_no_test_set_numbers():
     assert rule["feature"] in [*V_COLS, "Amount"] and rule["direction"] in (-1, 1)
     assert 0 < rule["p_miss"] < rule["p_hit"] <= 1
     assert not [k for k in rule if "test" in k.lower() or "val" in k.lower()]  # fitted on train alone
+
+
+# ------------------------------------------------------------ critical features
+def test_find_critical_features_flags_only_the_feature_the_model_depends_on(synthetic):
+    X, y = synthetic
+    v3 = RAW_FEATURES.index("V3")
+    X = X.assign(Time=0.0)[RAW_FEATURES]
+    # A toy "model" that scores purely from V3 (low V3 = fraud): V3 is critical, everything else is not.
+    toy = lambda A: np.where(np.isnan(A[:, v3]), 0.5, 1 / (1 + np.exp(2 * A[:, v3])))  # noqa: E731
+    res = find_critical_features(toy, X, y, rel_drop=0.15)
+    assert res["features"] == ["V3"]
+    others = max(v["relative_drop"] for f, v in res["per_feature"].items() if f != "V3")
+    assert res["per_feature"]["V3"]["relative_drop"] > 0.15 > others
+    assert res["evaluated_on"] == "validation" and res["baseline_pr_auc"] > 0.3
+
+
+def test_stricter_threshold_can_empty_the_critical_list(synthetic):
+    X, y = synthetic
+    v3 = RAW_FEATURES.index("V3")
+    toy = lambda A: 1 / (1 + np.exp(2 * np.nan_to_num(A[:, v3], nan=0.0)))  # noqa: E731
+    res = find_critical_features(toy, X.assign(Time=0.0)[RAW_FEATURES], y, rel_drop=0.999)
+    assert res["features"] == []
+
+
+def test_score_matrix_matches_the_row_by_row_score(synthetic):
+    X, y = synthetic
+    fb = FallbackScorer(prior=0.003, rule=fit_fallback(X, y))
+    M = X.assign(Time=0.0)[RAW_FEATURES].to_numpy(dtype=float).copy()[:300]
+    col = RAW_FEATURES.index(fb.rule["feature"])
+    M[5, col], M[6, col], M[7, col] = np.nan, np.inf, -np.inf  # unusable values -> prior
+    proba, flag, mode = fb.score_matrix(M, RAW_FEATURES)
+    for i, row in enumerate(M):
+        p, f, m_ = fb.score(dict(zip(RAW_FEATURES, row)))
+        assert (proba[i], bool(flag[i]), mode[i]) == (p, f, m_)
+    assert list(mode[5:8]) == ["fallback_prior"] * 3
+
+
+def test_score_matrix_without_a_rule_is_all_prior():
+    p, f, m_ = FallbackScorer(prior=0.002).score_matrix(np.zeros((4, len(RAW_FEATURES))), RAW_FEATURES)
+    assert (p == 0.002).all() and not f.any() and set(m_) == {"fallback_prior"}
+
+
+@pytest.mark.skipif(not (ARTIFACTS_DIR / CRITICAL_FILE).exists(), reason="run `python -m src.fallback` first")
+def test_saved_critical_features_are_sane_and_come_from_validation_only():
+    c = json.loads((ARTIFACTS_DIR / CRITICAL_FILE).read_text())
+    assert c["evaluated_on"] == "validation" and "V10" in c["features"] and set(c["features"]) <= set(V_COLS)
+    assert 0.5 < c["baseline_pr_auc"] <= 1 and all(0 <= v["pr_auc_when_missing"] <= 1 for v in c["per_feature"].values())
+    assert not [k for k in c if "test" in k.lower()]

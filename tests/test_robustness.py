@@ -82,3 +82,12 @@ def test_figure_is_written(tmp_path):
     out = tmp_path / "f.png"
     rb.plot_missing(rnd, top, out)
     assert out.exists() and out.stat().st_size > 5_000
+
+
+def test_critical_policy_comparison_routes_every_affected_row_to_the_fallback(scorer, real_sample):
+    rows = rb.evaluate_critical_policy(scorer, real_sample[RAW_FEATURES], real_sample["Class"].to_numpy())
+    assert [r["missing_feature"] for r in rows] == scorer.critical_features
+    for r in rows:
+        assert r["rows_routed_to_fallback"] == len(real_sample)  # the feature is blanked in every row
+        for key in ("imputed_model", "policy_fallback", "unperturbed_model"):
+            assert 0 <= r[key]["recall"] <= 1 and 0 <= r[key]["precision"] <= 1 and r[key]["alerts_per_10k"] >= 0
