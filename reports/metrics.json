@@ -298,5 +298,28 @@
       "best_val_pr_auc": 0.7528,
       "mean_val_pr_auc": 0.7256
     }
-  ]
+  ],
+  "fallback_rule": {
+    "rule": {
+      "feature": "V17",
+      "direction": -1,
+      "score_threshold": 1.74547236848858,
+      "rule": "V17 <= -1.7455",
+      "p_hit": 0.5,
+      "p_miss": 0.0004521008008642758,
+      "train_precision": 0.5,
+      "train_recall": 0.7861111111111111,
+      "train_pr_auc_single_feature": 0.6693669782402488,
+      "min_precision": 0.5
+    },
+    "validation": {
+      "pr_auc_single_feature": 0.48046527475766404,
+      "precision": 0.2077922077922078,
+      "recall": 0.5614035087719298,
+      "alerts_per_10k_txn": 27.035092955076102,
+      "tp": 32,
+      "fp": 122,
+      "fn": 25
+    }
+  }
 }

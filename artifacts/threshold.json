@@ -73,7 +73,7 @@
     "hour_cos"
   ],
   "best_iteration": 498,
-  "trained_at_utc": "2026-12-03T10:59:05+00:00",
+  "trained_at_utc": "2026-12-03T14:29:15+00:00",
   "versions": {
     "python": "3.12.10",
     "scikit-learn": "1.9.1",

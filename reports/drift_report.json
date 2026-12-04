@@ -1,0 +1,894 @@
+{
+  "thresholds": {
+    "psi_warn": 0.1,
+    "psi_alert": 0.25,
+    "ks_warn": 0.1,
+    "ks_alert": 0.2,
+    "missing_warn": 0.02,
+    "missing_alert": 0.1,
+    "flag_rate_band": [
+      0.5,
+      2.0
+    ],
+    "alert_feature_count": 3,
+    "min_window_rows": 1000
+  },
+  "top_features": [
+    "V10",
+    "V4",
+    "V20",
+    "V12",
+    "V3"
+  ],
+  "A_real_windows_vs_production_reference": {
+    "validation window (33-40 h)": {
+      "rows": 56963,
+      "score": {
+        "psi": 0.0,
+        "flag_rate": 0.0009655390341098608,
+        "expected_flag_rate": 0.0009655390341098608,
+        "flag_rate_ratio": 1.0
+      },
+      "n_features_alert": 9,
+      "n_features_warn": 8,
+      "status": "warn",
+      "retrain_candidate": true,
+      "reasons": [
+        "V1: PSI 1.402, KS 0.361, missing 0.0%, std x1.17 -> alert",
+        "V3: PSI 1.051, KS 0.460, missing 0.0%, std x1.02 -> alert",
+        "V4: PSI 0.145, KS 0.147, missing 0.0%, std x1.09 -> warn",
+        "V5: PSI 0.209, KS 0.210, missing 0.0%, std x1.06 -> alert",
+        "V7: PSI 0.107, KS 0.118, missing 0.0%, std x1.05 -> warn",
+        "V8: PSI 0.085, KS 0.130, missing 0.0%, std x0.94 -> warn",
+        "V11: PSI 0.426, KS 0.189, missing 0.0%, std x0.86 -> alert",
+        "V12: PSI 0.262, KS 0.102, missing 0.0%, std x0.62 -> alert",
+        "V15: PSI 0.259, KS 0.219, missing 0.0%, std x0.88 -> alert",
+        "V20: PSI 0.071, KS 0.118, missing 0.0%, std x1.26 -> warn",
+        "V21: PSI 0.164, KS 0.171, missing 0.0%, std x1.00 -> warn",
+        "V22: PSI 0.253, KS 0.201, missing 0.0%, std x1.19 -> alert",
+        "V23: PSI 0.149, KS 0.152, missing 0.0%, std x1.28 -> warn",
+        "V24: PSI 0.155, KS 0.077, missing 0.0%, std x1.05 -> warn",
+        "V25: PSI 0.280, KS 0.238, missing 0.0%, std x1.26 -> alert",
+        "V26: PSI 0.130, KS 0.057, missing 0.0%, std x0.96 -> warn",
+        "V28: PSI 0.728, KS 0.306, missing 0.0%, std x1.31 -> alert",
+        "top-5 model feature(s) in severe drift: ['V12', 'V3']",
+        "9 features in severe drift (>= 3)"
+      ],
+      "worst_features_by_psi": [
+        [
+          "V1",
+          1.402
+        ],
+        [
+          "V3",
+          1.051
+        ],
+        [
+          "V28",
+          0.728
+        ],
+        [
+          "V11",
+          0.426
+        ],
+        [
+          "V25",
+          0.28
+        ]
+      ]
+    },
+    "test window (40-48 h)": {
+      "rows": 56962,
+      "score": {
+        "psi": 0.018362806481527588,
+        "flag_rate": 0.0012640005617780275,
+        "expected_flag_rate": 0.0009655390341098608,
+        "flag_rate_ratio": 1.309113890919305
+      },
+      "n_features_alert": 8,
+      "n_features_warn": 11,
+      "status": "warn",
+      "retrain_candidate": true,
+      "reasons": [
+        "V1: PSI 1.463, KS 0.355, missing 0.0%, std x1.08 -> alert",
+        "V3: PSI 1.062, KS 0.462, missing 0.0%, std x1.01 -> alert",
+        "V4: PSI 0.191, KS 0.170, missing 0.0%, std x1.04 -> warn",
+        "V5: PSI 0.214, KS 0.210, missing 0.0%, std x1.03 -> alert",
+        "V6: PSI 0.081, KS 0.119, missing 0.0%, std x1.06 -> warn",
+        "V7: PSI 0.100, KS 0.117, missing 0.0%, std x1.05 -> warn",
+        "V8: PSI 0.060, KS 0.104, missing 0.0%, std x0.92 -> warn",
+        "V11: PSI 0.442, KS 0.190, missing 0.0%, std x0.86 -> alert",
+        "V12: PSI 0.299, KS 0.111, missing 0.0%, std x0.61 -> alert",
+        "V14: PSI 0.111, KS 0.109, missing 0.0%, std x0.94 -> warn",
+        "V15: PSI 0.279, KS 0.221, missing 0.0%, std x0.85 -> alert",
+        "V20: PSI 0.073, KS 0.125, missing 0.0%, std x1.01 -> warn",
+        "V21: PSI 0.138, KS 0.134, missing 0.0%, std x0.93 -> warn",
+        "V22: PSI 0.228, KS 0.173, missing 0.0%, std x1.17 -> warn",
+        "V23: PSI 0.178, KS 0.175, missing 0.0%, std x1.02 -> warn",
+        "V24: PSI 0.167, KS 0.078, missing 0.0%, std x1.01 -> warn",
+        "V25: PSI 0.363, KS 0.278, missing 0.0%, std x1.17 -> alert",
+        "V26: PSI 0.169, KS 0.075, missing 0.0%, std x0.95 -> warn",
+        "V28: PSI 0.716, KS 0.299, missing 0.0%, std x1.02 -> alert",
+        "top-5 model feature(s) in severe drift: ['V12', 'V3']",
+        "8 features in severe drift (>= 3)"
+      ],
+      "worst_features_by_psi": [
+        [
+          "V1",
+          1.463
+        ],
+        [
+          "V3",
+          1.062
+        ],
+        [
+          "V28",
+          0.716
+        ],
+        [
+          "V11",
+          0.442
+        ],
+        [
+          "V25",
+          0.363
+        ]
+      ]
+    },
+    "held-out chunk 1 of 4 (~3.7 h each)": {
+      "rows": 28481,
+      "score": {
+        "psi": 0.021737813065997737,
+        "flag_rate": 0.0008777781679014079,
+        "expected_flag_rate": 0.0009655390341098608,
+        "flag_rate_ratio": 0.9091068686939617
+      },
+      "n_features_alert": 9,
+      "n_features_warn": 9,
+      "status": "warn",
+      "retrain_candidate": true,
+      "reasons": [
+        "V1: PSI 1.416, KS 0.366, missing 0.0%, std x1.12 -> alert",
+        "V3: PSI 1.010, KS 0.452, missing 0.0%, std x1.01 -> alert",
+        "V4: PSI 0.141, KS 0.142, missing 0.0%, std x1.11 -> warn",
+        "V5: PSI 0.205, KS 0.208, missing 0.0%, std x1.07 -> alert",
+        "V7: PSI 0.099, KS 0.114, missing 0.0%, std x1.04 -> warn",
+        "V8: PSI 0.083, KS 0.128, missing 0.0%, std x0.89 -> warn",
+        "V11: PSI 0.434, KS 0.190, missing 0.0%, std x0.86 -> alert",
+        "V12: PSI 0.255, KS 0.101, missing 0.0%, std x0.62 -> alert",
+        "V14: PSI 0.109, KS 0.098, missing 0.0%, std x0.93 -> warn",
+        "V15: PSI 0.245, KS 0.213, missing 0.0%, std x0.90 -> alert",
+        "V20: PSI 0.066, KS 0.114, missing 0.0%, std x1.20 -> warn",
+        "V21: PSI 0.161, KS 0.171, missing 0.0%, std x0.94 -> warn",
+        "V22: PSI 0.249, KS 0.202, missing 0.0%, std x1.18 -> alert",
+        "V23: PSI 0.152, KS 0.154, missing 0.0%, std x1.28 -> warn",
+        "V24: PSI 0.160, KS 0.077, missing 0.0%, std x1.05 -> warn",
+        "V25: PSI 0.274, KS 0.236, missing 0.0%, std x1.27 -> alert",
+        "V26: PSI 0.121, KS 0.056, missing 0.0%, std x0.96 -> warn",
+        "V28: PSI 0.736, KS 0.305, missing 0.0%, std x1.14 -> alert",
+        "top-5 model feature(s) in severe drift: ['V12', 'V3']",
+        "9 features in severe drift (>= 3)"
+      ],
+      "worst_features_by_psi": [
+        [
+          "V1",
+          1.416
+        ],
+        [
+          "V3",
+          1.01
+        ],
+        [
+          "V28",
+          0.736
+        ],
+        [
+          "V11",
+          0.434
+        ],
+        [
+          "V25",
+          0.274
+        ]
+      ]
+    },
+    "held-out chunk 2 of 4 (~3.7 h each)": {
+      "rows": 28481,
+      "score": {
+        "psi": 0.021784993397881293,
+        "flag_rate": 0.0010533338014816894,
+        "expected_flag_rate": 0.0009655390341098608,
+        "flag_rate_ratio": 1.090928242432754
+      },
+      "n_features_alert": 9,
+      "n_features_warn": 9,
+      "status": "warn",
+      "retrain_candidate": true,
+      "reasons": [
+        "V1: PSI 1.390, KS 0.356, missing 0.0%, std x1.22 -> alert",
+        "V3: PSI 1.094, KS 0.468, missing 0.0%, std x1.03 -> alert",
+        "V4: PSI 0.151, KS 0.153, missing 0.0%, std x1.07 -> warn",
+        "V5: PSI 0.214, KS 0.212, missing 0.0%, std x1.05 -> alert",
+        "V6: PSI 0.071, KS 0.103, missing 0.0%, std x1.07 -> warn",
+        "V7: PSI 0.117, KS 0.122, missing 0.0%, std x1.06 -> warn",
+        "V8: PSI 0.089, KS 0.133, missing 0.0%, std x0.98 -> warn",
+        "V11: PSI 0.420, KS 0.189, missing 0.0%, std x0.87 -> alert",
+        "V12: PSI 0.273, KS 0.104, missing 0.0%, std x0.62 -> alert",
+        "V15: PSI 0.274, KS 0.224, missing 0.0%, std x0.86 -> alert",
+        "V20: PSI 0.076, KS 0.122, missing 0.0%, std x1.32 -> warn",
+        "V21: PSI 0.168, KS 0.171, missing 0.0%, std x1.06 -> warn",
+        "V22: PSI 0.259, KS 0.202, missing 0.0%, std x1.20 -> alert",
+        "V23: PSI 0.147, KS 0.151, missing 0.0%, std x1.29 -> warn",
+        "V24: PSI 0.151, KS 0.076, missing 0.0%, std x1.04 -> warn",
+        "V25: PSI 0.287, KS 0.241, missing 0.0%, std x1.26 -> alert",
+        "V26: PSI 0.140, KS 0.058, missing 0.0%, std x0.97 -> warn",
+        "V28: PSI 0.721, KS 0.306, missing 0.0%, std x1.47 -> alert",
+        "top-5 model feature(s) in severe drift: ['V12', 'V3']",
+        "9 features in severe drift (>= 3)"
+      ],
+      "worst_features_by_psi": [
+        [
+          "V1",
+          1.39
+        ],
+        [
+          "V3",
+          1.094
+        ],
+        [
+          "V28",
+          0.721
+        ],
+        [
+          "V11",
+          0.42
+        ],
+        [
+          "V25",
+          0.287
+        ]
+      ]
+    },
+    "held-out chunk 3 of 4 (~3.7 h each)": {
+      "rows": 28481,
+      "score": {
+        "psi": 0.040448650553143034,
+        "flag_rate": 0.0015800007022225343,
+        "expected_flag_rate": 0.0009655390341098608,
+        "flag_rate_ratio": 1.636392363649131
+      },
+      "n_features_alert": 7,
+      "n_features_warn": 12,
+      "status": "warn",
+      "retrain_candidate": true,
+      "reasons": [
+        "V1: PSI 1.452, KS 0.364, missing 0.0%, std x1.11 -> alert",
+        "V3: PSI 1.052, KS 0.459, missing 0.0%, std x1.01 -> alert",
+        "V4: PSI 0.173, KS 0.163, missing 0.0%, std x1.05 -> warn",
+        "V5: PSI 0.187, KS 0.197, missing 0.0%, std x1.01 -> warn",
+        "V6: PSI 0.075, KS 0.111, missing 0.0%, std x1.05 -> warn",
+        "V7: PSI 0.093, KS 0.106, missing 0.0%, std x1.00 -> warn",
+        "V8: PSI 0.060, KS 0.105, missing 0.0%, std x0.88 -> warn",
+        "V11: PSI 0.449, KS 0.195, missing 0.0%, std x0.87 -> alert",
+        "V12: PSI 0.275, KS 0.106, missing 0.0%, std x0.63 -> alert",
+        "V14: PSI 0.115, KS 0.113, missing 0.0%, std x0.97 -> warn",
+        "V15: PSI 0.281, KS 0.224, missing 0.0%, std x0.86 -> alert",
+        "V20: PSI 0.079, KS 0.131, missing 0.0%, std x1.07 -> warn",
+        "V21: PSI 0.137, KS 0.146, missing 0.0%, std x0.92 -> warn",
+        "V22: PSI 0.226, KS 0.181, missing 0.0%, std x1.17 -> warn",
+        "V23: PSI 0.178, KS 0.174, missing 0.0%, std x1.12 -> warn",
+        "V24: PSI 0.165, KS 0.081, missing 0.0%, std x1.01 -> warn",
+        "V25: PSI 0.349, KS 0.272, missing 0.0%, std x1.19 -> alert",
+        "V26: PSI 0.148, KS 0.067, missing 0.0%, std x0.96 -> warn",
+        "V28: PSI 0.720, KS 0.306, missing 0.0%, std x0.98 -> alert",
+        "top-5 model feature(s) in severe drift: ['V12', 'V3']",
+        "7 features in severe drift (>= 3)"
+      ],
+      "worst_features_by_psi": [
+        [
+          "V1",
+          1.452
+        ],
+        [
+          "V3",
+          1.052
+        ],
+        [
+          "V28",
+          0.72
+        ],
+        [
+          "V11",
+          0.449
+        ],
+        [
+          "V25",
+          0.349
+        ]
+      ]
+    },
+    "held-out chunk 4 of 4 (~3.7 h each)": {
+      "rows": 28482,
+      "score": {
+        "psi": 0.0055380600519338245,
+        "flag_rate": 0.0009479671371392458,
+        "expected_flag_rate": 0.0009655390341098608,
+        "flag_rate_ratio": 0.9818009460520519
+      },
+      "n_features_alert": 8,
+      "n_features_warn": 12,
+      "status": "warn",
+      "retrain_candidate": true,
+      "reasons": [
+        "V1: PSI 1.481, KS 0.346, missing 0.0%, std x1.05 -> alert",
+        "V3: PSI 1.072, KS 0.465, missing 0.0%, std x1.00 -> alert",
+        "V4: PSI 0.213, KS 0.178, missing 0.0%, std x1.02 -> warn",
+        "V5: PSI 0.246, KS 0.223, missing 0.0%, std x1.05 -> alert",
+        "V6: PSI 0.088, KS 0.128, missing 0.0%, std x1.07 -> warn",
+        "V7: PSI 0.109, KS 0.128, missing 0.0%, std x1.10 -> warn",
+        "V8: PSI 0.061, KS 0.105, missing 0.0%, std x0.96 -> warn",
+        "V11: PSI 0.439, KS 0.185, missing 0.0%, std x0.86 -> alert",
+        "V12: PSI 0.335, KS 0.123, missing 0.0%, std x0.59 -> alert",
+        "V14: PSI 0.108, KS 0.105, missing 0.0%, std x0.91 -> warn",
+        "V15: PSI 0.279, KS 0.217, missing 0.0%, std x0.84 -> alert",
+        "V17: PSI 0.070, KS 0.112, missing 0.0%, std x0.81 -> warn",
+        "V20: PSI 0.068, KS 0.120, missing 0.0%, std x0.95 -> warn",
+        "V21: PSI 0.145, KS 0.124, missing 0.0%, std x0.94 -> warn",
+        "V22: PSI 0.234, KS 0.165, missing 0.0%, std x1.17 -> warn",
+        "V23: PSI 0.179, KS 0.176, missing 0.0%, std x0.91 -> warn",
+        "V24: PSI 0.171, KS 0.076, missing 0.0%, std x1.01 -> warn",
+        "V25: PSI 0.379, KS 0.285, missing 0.0%, std x1.16 -> alert",
+        "V26: PSI 0.197, KS 0.083, missing 0.0%, std x0.93 -> warn",
+        "V28: PSI 0.714, KS 0.293, missing 0.0%, std x1.06 -> alert",
+        "top-5 model feature(s) in severe drift: ['V12', 'V3']",
+        "8 features in severe drift (>= 3)"
+      ],
+      "worst_features_by_psi": [
+        [
+          "V1",
+          1.481
+        ],
+        [
+          "V3",
+          1.072
+        ],
+        [
+          "V28",
+          0.714
+        ],
+        [
+          "V11",
+          0.439
+        ],
+        [
+          "V25",
+          0.379
+        ]
+      ]
+    }
+  },
+  "B_detection_ability": {
+    "reference": "validation window",
+    "current": "test window",
+    "clean_test_window": {
+      "rows": 56962,
+      "score": {
+        "psi": 0.018362806481527588,
+        "flag_rate": 0.0012640005617780275,
+        "expected_flag_rate": 0.0009655390341098608,
+        "flag_rate_ratio": 1.309113890919305
+      },
+      "n_features_alert": 0,
+      "n_features_warn": 0,
+      "status": "ok",
+      "retrain_candidate": false,
+      "reasons": [],
+      "worst_features_by_psi": [
+        [
+          "Amount",
+          0.041
+        ],
+        [
+          "V2",
+          0.025
+        ],
+        [
+          "V21",
+          0.022
+        ],
+        [
+          "V22",
+          0.017
+        ],
+        [
+          "V25",
+          0.015
+        ]
+      ]
+    },
+    "clean_time_chunks": [
+      {
+        "rows": 14240,
+        "score": {
+          "psi": 0.021520465935955895,
+          "flag_rate": 0.0014044943820224719,
+          "expected_flag_rate": 0.0009655390341098608,
+          "flag_rate_ratio": 1.4546220633299285,
+          "flag_rate_check": "skipped: window expects < 20 alerts, too few to judge"
+        },
+        "n_features_alert": 0,
+        "n_features_warn": 0,
+        "status": "ok",
+        "retrain_candidate": false,
+        "reasons": [],
+        "worst_features_by_psi": [
+          [
+            "V4",
+            0.01
+          ],
+          [
+            "V10",
+            0.009
+          ],
+          [
+            "Amount",
+            0.009
+          ],
+          [
+            "V16",
+            0.008
+          ],
+          [
+            "V22",
+            0.008
+          ]
+        ]
+      },
+      {
+        "rows": 14241,
+        "score": {
+          "psi": 0.06599744208811027,
+          "flag_rate": 0.0017554946984060108,
+          "expected_flag_rate": 0.0009655390341098608,
+          "flag_rate_ratio": 1.8181499000963925,
+          "flag_rate_check": "skipped: window expects < 20 alerts, too few to judge"
+        },
+        "n_features_alert": 0,
+        "n_features_warn": 0,
+        "status": "ok",
+        "retrain_candidate": false,
+        "reasons": [],
+        "worst_features_by_psi": [
+          [
+            "Amount",
+            0.039
+          ],
+          [
+            "V25",
+            0.017
+          ],
+          [
+            "V21",
+            0.016
+          ],
+          [
+            "V1",
+            0.013
+          ],
+          [
+            "V2",
+            0.013
+          ]
+        ]
+      },
+      {
+        "rows": 14240,
+        "score": {
+          "psi": 0.013960174638940838,
+          "flag_rate": 0.0009831460674157304,
+          "expected_flag_rate": 0.0009655390341098608,
+          "flag_rate_ratio": 1.01823544433095,
+          "flag_rate_check": "skipped: window expects < 20 alerts, too few to judge"
+        },
+        "n_features_alert": 0,
+        "n_features_warn": 1,
+        "status": "warn",
+        "retrain_candidate": false,
+        "reasons": [
+          "Amount: PSI 0.059, KS 0.107, missing 0.0%, std x0.70 -> warn"
+        ],
+        "worst_features_by_psi": [
+          [
+            "Amount",
+            0.059
+          ],
+          [
+            "V21",
+            0.034
+          ],
+          [
+            "V2",
+            0.033
+          ],
+          [
+            "V25",
+            0.026
+          ],
+          [
+            "V26",
+            0.026
+          ]
+        ]
+      },
+      {
+        "rows": 14241,
+        "score": {
+          "psi": 0.0015791987094692375,
+          "flag_rate": 0.0009128572431711256,
+          "expected_flag_rate": 0.0009655390341098608,
+          "flag_rate_ratio": 0.945437948050124,
+          "flag_rate_check": "skipped: window expects < 20 alerts, too few to judge"
+        },
+        "n_features_alert": 0,
+        "n_features_warn": 2,
+        "status": "warn",
+        "retrain_candidate": false,
+        "reasons": [
+          "V2: PSI 0.083, KS 0.113, missing 0.0%, std x0.87 -> warn",
+          "Amount: PSI 0.086, KS 0.132, missing 0.0%, std x1.11 -> warn"
+        ],
+        "worst_features_by_psi": [
+          [
+            "Amount",
+            0.086
+          ],
+          [
+            "V2",
+            0.083
+          ],
+          [
+            "V21",
+            0.044
+          ],
+          [
+            "V12",
+            0.041
+          ],
+          [
+            "V26",
+            0.038
+          ]
+        ]
+      }
+    ],
+    "null_control_random_10k_subsamples": {
+      "ok": 28,
+      "warn": 2
+    },
+    "injected_problems": {
+      "V10 mean +1.0 sd (top feature)": {
+        "rows": 56962,
+        "score": {
+          "psi": 0.08045339916090069,
+          "flag_rate": 0.0010708893648397177,
+          "expected_flag_rate": 0.0009655390341098608,
+          "flag_rate_ratio": 1.1091103798066333
+        },
+        "n_features_alert": 1,
+        "n_features_warn": 0,
+        "status": "warn",
+        "retrain_candidate": true,
+        "reasons": [
+          "V10: PSI 1.281, KS 0.481, missing 0.0%, std x0.99 -> alert",
+          "top-5 model feature(s) in severe drift: ['V10']"
+        ],
+        "worst_features_by_psi": [
+          [
+            "V10",
+            1.281
+          ],
+          [
+            "Amount",
+            0.041
+          ],
+          [
+            "V2",
+            0.025
+          ],
+          [
+            "V21",
+            0.022
+          ],
+          [
+            "V22",
+            0.017
+          ]
+        ],
+        "detected": true
+      },
+      "V10 mean +0.3 sd (mild, top feature)": {
+        "rows": 56962,
+        "score": {
+          "psi": 0.006412207049840626,
+          "flag_rate": 0.0011762227449878867,
+          "expected_flag_rate": 0.0009655390341098608,
+          "flag_rate_ratio": 1.218203204049909
+        },
+        "n_features_alert": 0,
+        "n_features_warn": 1,
+        "status": "warn",
+        "retrain_candidate": false,
+        "reasons": [
+          "V10: PSI 0.105, KS 0.140, missing 0.0%, std x0.99 -> warn"
+        ],
+        "worst_features_by_psi": [
+          [
+            "V10",
+            0.105
+          ],
+          [
+            "Amount",
+            0.041
+          ],
+          [
+            "V2",
+            0.025
+          ],
+          [
+            "V21",
+            0.022
+          ],
+          [
+            "V22",
+            0.017
+          ]
+        ],
+        "detected": true
+      },
+      "V20 mean +1.0 sd (non-top feature)": {
+        "rows": 56962,
+        "score": {
+          "psi": 0.029403124716633196,
+          "flag_rate": 0.0012640005617780275,
+          "expected_flag_rate": 0.0009655390341098608,
+          "flag_rate_ratio": 1.309113890919305
+        },
+        "n_features_alert": 1,
+        "n_features_warn": 0,
+        "status": "warn",
+        "retrain_candidate": true,
+        "reasons": [
+          "V20: PSI 4.682, KS 0.825, missing 0.0%, std x0.80 -> alert",
+          "top-5 model feature(s) in severe drift: ['V20']"
+        ],
+        "worst_features_by_psi": [
+          [
+            "V20",
+            4.682
+          ],
+          [
+            "Amount",
+            0.041
+          ],
+          [
+            "V2",
+            0.025
+          ],
+          [
+            "V21",
+            0.022
+          ],
+          [
+            "V22",
+            0.017
+          ]
+        ],
+        "detected": true
+      },
+      "6 non-top features +0.3 sd (diffuse)": {
+        "rows": 56962,
+        "score": {
+          "psi": 0.0017597441588768107,
+          "flag_rate": 0.0012288894350619712,
+          "expected_flag_rate": 0.0009655390341098608,
+          "flag_rate_ratio": 1.2727496161715466
+        },
+        "n_features_alert": 2,
+        "n_features_warn": 4,
+        "status": "warn",
+        "retrain_candidate": false,
+        "reasons": [
+          "V2: PSI 0.447, KS 0.278, missing 0.0%, std x0.91 -> alert",
+          "V14: PSI 0.109, KS 0.147, missing 0.0%, std x1.01 -> warn",
+          "V18: PSI 0.128, KS 0.144, missing 0.0%, std x0.94 -> warn",
+          "V19: PSI 0.147, KS 0.173, missing 0.0%, std x0.94 -> warn",
+          "V25: PSI 0.145, KS 0.160, missing 0.0%, std x0.93 -> warn",
+          "V27: PSI 1.091, KS 0.464, missing 0.0%, std x0.98 -> alert"
+        ],
+        "worst_features_by_psi": [
+          [
+            "V27",
+            1.091
+          ],
+          [
+            "V2",
+            0.447
+          ],
+          [
+            "V19",
+            0.147
+          ],
+          [
+            "V25",
+            0.145
+          ],
+          [
+            "V18",
+            0.128
+          ]
+        ],
+        "detected": true
+      },
+      "Amount x3 (price level change)": {
+        "rows": 56962,
+        "score": {
+          "psi": 0.014619306391440996,
+          "flag_rate": 0.0012464449984199992,
+          "expected_flag_rate": 0.0009655390341098608,
+          "flag_rate_ratio": 1.2909317535454257
+        },
+        "n_features_alert": 1,
+        "n_features_warn": 0,
+        "status": "warn",
+        "retrain_candidate": false,
+        "reasons": [
+          "Amount: PSI 0.334, KS 0.159, missing 0.0%, std x2.83 -> alert"
+        ],
+        "worst_features_by_psi": [
+          [
+            "Amount",
+            0.334
+          ],
+          [
+            "V2",
+            0.025
+          ],
+          [
+            "V21",
+            0.022
+          ],
+          [
+            "V22",
+            0.017
+          ],
+          [
+            "V25",
+            0.015
+          ]
+        ],
+        "detected": true
+      },
+      "V4 missing in 20% of rows (upstream bug)": {
+        "rows": 56962,
+        "score": {
+          "psi": 0.015060385635993274,
+          "flag_rate": 0.001211333871703943,
+          "expected_flag_rate": 0.0009655390341098608,
+          "flag_rate_ratio": 1.2545674787976673
+        },
+        "n_features_alert": 1,
+        "n_features_warn": 0,
+        "status": "alert",
+        "retrain_candidate": true,
+        "reasons": [
+          "V4: PSI 0.013, KS 0.027, missing 20.0%, std x0.95 -> alert",
+          "top-5 model feature(s) in severe drift: ['V4']",
+          "top feature(s) missing >= 10% or collapsed to a constant: ['V4']"
+        ],
+        "worst_features_by_psi": [
+          [
+            "Amount",
+            0.041
+          ],
+          [
+            "V2",
+            0.025
+          ],
+          [
+            "V21",
+            0.022
+          ],
+          [
+            "V22",
+            0.017
+          ],
+          [
+            "V25",
+            0.015
+          ]
+        ],
+        "detected": true
+      },
+      "V10 stuck at 0 (silent pipeline break)": {
+        "rows": 56962,
+        "score": {
+          "psi": 0.037360760018829826,
+          "flag_rate": 0.001088444928197746,
+          "expected_flag_rate": 0.0009655390341098608,
+          "flag_rate_ratio": 1.1272925171805126
+        },
+        "n_features_alert": 1,
+        "n_features_warn": 0,
+        "status": "alert",
+        "retrain_candidate": true,
+        "reasons": [
+          "V10: PSI 8.283, KS 0.500, missing 0.0%, std x0.00 -> alert",
+          "top-5 model feature(s) in severe drift: ['V10']",
+          "top feature(s) missing >= 10% or collapsed to a constant: ['V10']"
+        ],
+        "worst_features_by_psi": [
+          [
+            "V10",
+            8.283
+          ],
+          [
+            "Amount",
+            0.041
+          ],
+          [
+            "V2",
+            0.025
+          ],
+          [
+            "V21",
+            0.022
+          ],
+          [
+            "V22",
+            0.017
+          ]
+        ],
+        "detected": true
+      },
+      "fraud wave: 1% of rows look like known fraud": {
+        "rows": 56962,
+        "score": {
+          "psi": 0.021694071066129677,
+          "flag_rate": 0.01125311611249605,
+          "expected_flag_rate": 0.0009655390341098608,
+          "flag_rate_ratio": 11.65475005665659
+        },
+        "n_features_alert": 0,
+        "n_features_warn": 0,
+        "status": "alert",
+        "retrain_candidate": true,
+        "reasons": [
+          "alert rate 11.65x expected (band 0.5-2.0x)"
+        ],
+        "worst_features_by_psi": [
+          [
+            "Amount",
+            0.041
+          ],
+          [
+            "V2",
+            0.029
+          ],
+          [
+            "V21",
+            0.02
+          ],
+          [
+            "V22",
+            0.016
+          ],
+          [
+            "V26",
+            0.015
+          ]
+        ],
+        "detected": true
+      }
+    }
+  }
+}

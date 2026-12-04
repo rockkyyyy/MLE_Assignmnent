@@ -32,6 +32,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import ParameterSampler
 
 from src import evaluate as ev
+from src import monitor
 from src.fallback import FALLBACK_FILE, evaluate_fallback, fit_fallback
 from src.data_pipeline import (
     ARTIFACTS_DIR,
@@ -212,6 +213,9 @@ def main() -> None:
     (ARTIFACTS_DIR / "threshold.json").write_text(json.dumps(meta, indent=2, default=_jsonable))
     fb_rule = fit_fallback(Xtr_raw, ytr)  # degraded-mode backup rule: fitted on TRAIN only (src/fallback.py)
     (ARTIFACTS_DIR / FALLBACK_FILE).write_text(json.dumps(fb_rule, indent=2))
+    # Drift-monitoring reference: feature bins from TRAIN, score bins from VALIDATION (src/monitor.py)
+    ref = monitor.build_reference(Xtr_raw, val_scores["LightGBM"], chosen["threshold"], monitor.top_monitored_features(lgbm))
+    monitor.REFERENCE_PATH.write_text(json.dumps(ref))
     trials.to_csv(REPORTS_DIR / "hparam_search.csv", index=False)
     metrics = {
         "config": {"seed": SEED, "min_precision": MIN_PRECISION, "n_boot": N_BOOT,

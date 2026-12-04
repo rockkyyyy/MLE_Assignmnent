@@ -1,0 +1,268 @@
+{
+  "evaluated_on": "validation split (57 frauds); model and threshold unchanged",
+  "threshold": 0.6990025635531044,
+  "missing_random": [
+    {
+      "missing_v_features_per_row": 0,
+      "repeats": 1,
+      "pr_auc": 0.7984050672190138,
+      "recall": 0.7719298245614035,
+      "precision": 0.8,
+      "alerts_per_10k": 9.655390341098608,
+      "pr_auc_sd": 0.0
+    },
+    {
+      "missing_v_features_per_row": 1,
+      "repeats": 5,
+      "pr_auc": 0.772875577690743,
+      "recall": 0.7508771929824561,
+      "precision": 0.767444621655148,
+      "alerts_per_10k": 9.79583238242368,
+      "pr_auc_sd": 0.013088683694071679
+    },
+    {
+      "missing_v_features_per_row": 2,
+      "repeats": 5,
+      "pr_auc": 0.7468582317342243,
+      "recall": 0.7228070175438597,
+      "precision": 0.7434361155413788,
+      "alerts_per_10k": 9.725611361761143,
+      "pr_auc_sd": 0.025787477346807086
+    },
+    {
+      "missing_v_features_per_row": 3,
+      "repeats": 5,
+      "pr_auc": 0.7078303658341376,
+      "recall": 0.6982456140350878,
+      "precision": 0.7038643673364274,
+      "alerts_per_10k": 9.936274423748749,
+      "pr_auc_sd": 0.0387124699222571
+    },
+    {
+      "missing_v_features_per_row": 5,
+      "repeats": 5,
+      "pr_auc": 0.63328532461326,
+      "recall": 0.6456140350877193,
+      "precision": 0.6138641919711786,
+      "alerts_per_10k": 10.5331530993803,
+      "pr_auc_sd": 0.04282184619604753
+    }
+  ],
+  "missing_top_features": [
+    {
+      "top_features_missing": 0,
+      "blanked": [],
+      "pr_auc": 0.7984050672190138,
+      "recall": 0.7719298245614035,
+      "precision": 0.8,
+      "alerts_per_10k": 9.655390341098608,
+      "all_scores_finite": true
+    },
+    {
+      "top_features_missing": 1,
+      "blanked": [
+        "V10"
+      ],
+      "pr_auc": 0.14948730514750516,
+      "recall": 0.2982456140350877,
+      "precision": 0.17,
+      "alerts_per_10k": 17.55525516563383,
+      "all_scores_finite": true
+    },
+    {
+      "top_features_missing": 2,
+      "blanked": [
+        "V10",
+        "V4"
+      ],
+      "pr_auc": 0.04079516227987845,
+      "recall": 0.017543859649122806,
+      "precision": 0.5,
+      "alerts_per_10k": 0.35110510331267664,
+      "all_scores_finite": true
+    },
+    {
+      "top_features_missing": 3,
+      "blanked": [
+        "V10",
+        "V4",
+        "V20"
+      ],
+      "pr_auc": 0.13215710873690795,
+      "recall": 0.0,
+      "precision": 0.0,
+      "alerts_per_10k": 0.0,
+      "all_scores_finite": true
+    },
+    {
+      "top_features_missing": 4,
+      "blanked": [
+        "V10",
+        "V4",
+        "V20",
+        "V12"
+      ],
+      "pr_auc": 0.029798803852825448,
+      "recall": 0.0,
+      "precision": 0.0,
+      "alerts_per_10k": 0.0,
+      "all_scores_finite": true
+    },
+    {
+      "top_features_missing": 5,
+      "blanked": [
+        "V10",
+        "V4",
+        "V20",
+        "V12",
+        "V3"
+      ],
+      "pr_auc": 0.010108185549778798,
+      "recall": 0.0,
+      "precision": 0.0,
+      "alerts_per_10k": 0.0,
+      "all_scores_finite": true
+    }
+  ],
+  "outliers": {
+    "baseline": {
+      "pr_auc": 0.7984050672190138,
+      "recall": 0.7719298245614035,
+      "precision": 0.8,
+      "alerts_per_10k": 9.655390341098608,
+      "all_scores_finite": true
+    },
+    "cases": {
+      "Amount x10": {
+        "pr_auc": 0.7975288987189808,
+        "recall": 0.7719298245614035,
+        "precision": 0.8,
+        "alerts_per_10k": 9.655390341098608,
+        "all_scores_finite": true,
+        "flag_rate_vs_baseline": 1.0
+      },
+      "Amount x100": {
+        "pr_auc": 0.7978673405292561,
+        "recall": 0.7719298245614035,
+        "precision": 0.8,
+        "alerts_per_10k": 9.655390341098608,
+        "all_scores_finite": true,
+        "flag_rate_vs_baseline": 1.0
+      },
+      "Amount x1000": {
+        "pr_auc": 0.7986553509913145,
+        "recall": 0.7719298245614035,
+        "precision": 0.8301886792452831,
+        "alerts_per_10k": 9.304285237785932,
+        "all_scores_finite": true,
+        "flag_rate_vs_baseline": 0.9636363636363636
+      },
+      "Amount = 1,000,000 (schema limit)": {
+        "pr_auc": 0.7979719555673561,
+        "recall": 0.7719298245614035,
+        "precision": 0.8301886792452831,
+        "alerts_per_10k": 9.304285237785932,
+        "all_scores_finite": true,
+        "flag_rate_vs_baseline": 0.9636363636363636
+      },
+      "one random V-feature per row spiked to +/-500": {
+        "pr_auc": 0.6987908662865492,
+        "recall": 0.7543859649122807,
+        "precision": 0.24293785310734464,
+        "alerts_per_10k": 31.072801643171882,
+        "all_scores_finite": true,
+        "flag_rate_vs_baseline": 3.218181818181818
+      },
+      "every V-feature at +/-900": {
+        "pr_auc": 0.0012149072623586896,
+        "recall": 0.3157894736842105,
+        "precision": 0.0012752391073326248,
+        "alerts_per_10k": 2477.9242666292153,
+        "all_scores_finite": true,
+        "flag_rate_vs_baseline": 256.6363636363636
+      }
+    }
+  },
+  "time_shift": {
+    "shift_days": 7,
+    "max_abs_score_change": 0.0
+  },
+  "malformed_input_api": [
+    {
+      "case": "missing Time",
+      "http_status": 422,
+      "error": "validation_error"
+    },
+    {
+      "case": "missing Amount",
+      "http_status": 422,
+      "error": "validation_error"
+    },
+    {
+      "case": "negative Amount",
+      "http_status": 422,
+      "error": "validation_error"
+    },
+    {
+      "case": "Amount above 1,000,000",
+      "http_status": 422,
+      "error": "validation_error"
+    },
+    {
+      "case": "negative Time",
+      "http_status": 422,
+      "error": "validation_error"
+    },
+    {
+      "case": "V-feature beyond +/-1000",
+      "http_status": 422,
+      "error": "validation_error"
+    },
+    {
+      "case": "text in a numeric field",
+      "http_status": 422,
+      "error": "validation_error"
+    },
+    {
+      "case": "unknown field (stands in for an unseen category)",
+      "http_status": 422,
+      "error": "validation_error"
+    },
+    {
+      "case": "array instead of a number",
+      "http_status": 422,
+      "error": "validation_error"
+    },
+    {
+      "case": "6 of 28 V-features null",
+      "http_status": 422,
+      "error": "validation_error"
+    },
+    {
+      "case": "NaN in JSON body",
+      "http_status": 422,
+      "error": "validation_error"
+    },
+    {
+      "case": "Infinity in JSON body",
+      "http_status": 422,
+      "error": "validation_error"
+    },
+    {
+      "case": "not JSON",
+      "http_status": 422,
+      "error": "validation_error"
+    },
+    {
+      "case": "empty body",
+      "http_status": 422,
+      "error": "validation_error"
+    },
+    {
+      "case": "JSON null",
+      "http_status": 422,
+      "error": "validation_error"
+    }
+  ],
+  "unseen_categories": "not applicable - every input is numeric; unknown fields are rejected (see malformed_input_api)"
+}
